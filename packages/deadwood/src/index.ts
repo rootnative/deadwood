@@ -14,11 +14,14 @@ export type { Asset, Bundle, ExportGraph, Module } from './export/types'
 export { formatJson, type JsonOptions } from './report/json'
 export {
   buildReport,
+  type Budget,
   type Count,
   type Item,
   type PageWeight,
   type Report,
+  type ReportOptions,
   type Size,
 } from './report/report'
+export { parseSize } from './report/size'
 export { formatText, type TextOptions } from './report/text'
 export { version } from './version'

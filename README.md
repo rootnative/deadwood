@@ -21,10 +21,79 @@ deadwood reads the output of `expo export --source-maps`: the bundles, their
 source maps and the assets. It needs no native build, no network and no AI.
 The same export always gives the same result, so you can run it in CI.
 
+## Usage
+
+Make an export of the web app with source maps. Then run `check` on its
+folder:
+
+```bash
+npx expo export --platform web --source-maps
+deadwood check dist --top 3
+```
+
+```text
+web export, sizes after gzip
+
+Total  1,272 KB  7 bundles 682 KB, 13 assets 590 KB
+
+Pages
+  1,283 KB  index.html     HTML 24 KB, 5 scripts 678 KB, 1 font 581 KB
+  1,248 KB  settings.html  HTML 11 KB, 5 scripts 656 KB, 1 font 581 KB
+
+Heaviest: 3 of 52
+  581 KB  45.7%  asset    MaterialDesignIcons.ttf
+                          app/_layout.tsx → components/icon.tsx → @react-native-vector-icons/material-design-icons
+  151 KB  11.8%  package  react-native-reanimated (283 modules)
+                          app/_layout.tsx → react-native-reanimated
+  124 KB   9.8%  package  expo-router (391 modules)
+```
+
+- **Total** is the size of all the bundles, and of the assets that the
+  code uses.
+- **Pages** gives what a browser loads for each HTML page: the HTML, the
+  scripts and the fonts.
+- **Heaviest** lists the packages, the assets and your code by size. The
+  line below an item is its import chain: it starts at the file of your
+  app that brings the item into the export.
+
+| Option | What it does |
+| --- | --- |
+| `--top <number>` | Lists this number of items. The default is 10. |
+| `--json` | Prints the report as JSON for a program or an AI agent. The sizes are in bytes, and the list has all the items. |
+| `--budget <size>` | Gives exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. For an export with no HTML page, the size is the total. |
+
+Use `--budget` to stop a CI job when a page becomes too heavy:
+
+```bash
+deadwood check dist --budget 900kb
+```
+
+```text
+Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The command was successful. |
+| 1 | The export is over the budget. |
+| 2 | The command line is wrong, or the folder has no export with source maps. |
+
 ## Status
 
-deadwood is in development, and it isn't on npm yet. Watch this repository
-for the first release.
+deadwood is in development, and it isn't on npm yet. `check` reads a web
+export and lists what is heavy. The rules that find what you can cut, and
+the exports for iOS and Android, come next. Watch this repository for the
+first release.
+
+To try it now, build it from the source:
+
+```bash
+git clone https://github.com/rootnative/deadwood.git
+cd deadwood
+pnpm install
+pnpm run build
+node packages/deadwood/dist/bin.js check <path to your dist folder>
+```
 
 ## Contributing
 

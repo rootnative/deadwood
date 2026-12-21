@@ -29,6 +29,8 @@ describe('run', () => {
       expect(result.stdout).toContain(`deadwood ${pkg.version}`)
       expect(result.stdout).toContain('deadwood version')
       expect(result.stdout).toContain('deadwood check [dist]')
+      expect(result.stdout).toContain('--budget <size>')
+      expect(result.stdout).toContain('--json')
     },
   )
 
@@ -136,6 +138,53 @@ describe('run check', () => {
     expect(result.stderr).toMatch(/^deadwood: .* has no web bundles/)
   })
 
+  it('gives exit code 1 when the heaviest page is over the budget', () => {
+    writeApp()
+    const result = run(['check', dist, '--budget', '5kb'])
+
+    expect(result).toMatchObject({ code: 1, stderr: '' })
+    expect(result.stdout).toContain('Heaviest: 5 of 5\n')
+    expect(result.stdout.split('\n').slice(-3)).toEqual([
+      '',
+      expect.stringMatching(
+        /^Over the budget by \d\.\d KB: index\.html is \d\.\d KB, and the budget is 5\.0 KB\.$/,
+      ),
+      '',
+    ])
+  })
+
+  it('gives exit code 0 when the heaviest page is in the budget', () => {
+    writeApp()
+    const result = run(['check', '--budget=1mb', dist])
+
+    expect(result.code).toBe(0)
+    expect(result.stdout).toMatch(
+      /\nIn the budget: index\.html is \d\.\d KB, and the budget is 1,024 KB\.\n$/,
+    )
+  })
+
+  it('gives the budget in the JSON, with the same exit code', () => {
+    writeApp()
+    const over = run(['check', dist, '--json', '--budget', '5kb'])
+    const report = JSON.parse(over.stdout) as Report
+
+    expect(over.code).toBe(1)
+    expect(report.budget).toEqual({
+      limit: 5120,
+      page: 'index.html',
+      gzip: report.pages[0]?.gzip,
+      over: true,
+    })
+    expect(run(['check', dist, '--json', '--budget', '1mb']).code).toBe(0)
+    expect(run(['check', dist, '--json']).stdout).not.toContain('"budget"')
+  })
+
+  it('prints no budget line when the command line has no budget', () => {
+    writeApp()
+
+    expect(run(['check', dist]).stdout).not.toMatch(/budget/i)
+  })
+
   it('gives the same text for the same export', () => {
     writeApp()
 
@@ -160,6 +209,10 @@ describe('run check', () => {
     [['--top', '0'], '--top needs a number'],
     [['--top', 'ten'], '--top needs a number'],
     [['--top=1.5'], '--top needs a number'],
+    [['--budget'], '--budget needs a size with a unit'],
+    [['--budget', '900'], '--budget needs a size with a unit'],
+    [['--budget=0kb'], '--budget needs a size with a unit'],
+    [['--budget', '--json'], '--budget needs a size with a unit'],
     [['--tpo', '3'], '"--tpo" isn\'t an option of check'],
     [['-x'], '"-x" isn\'t an option of check'],
     [['dist', 'build'], 'it got two folders: dist and build'],

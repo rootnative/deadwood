@@ -1,4 +1,4 @@
-import type { Count, Item, Report } from './report'
+import type { Budget, Count, Item, Report } from './report'
 
 export interface TextOptions {
   /** How many of the heaviest items to print. The default is 10. */
@@ -54,7 +54,19 @@ export function formatText(report: Report, options: TextOptions = {}): string {
     lines.push('', 'deadwood could not read all of the export:')
     for (const problem of report.problems) lines.push(`  ${problem}`)
   }
+  if (report.budget) lines.push('', verdict(report.budget))
   return `${lines.join('\n')}\n`
+}
+
+function verdict(budget: Budget): string {
+  const subject =
+    budget.page === null
+      ? `the bundles and the assets are ${kb(budget.gzip)}`
+      : `${budget.page} is ${kb(budget.gzip)}`
+  const start = budget.over
+    ? `Over the budget by ${kb(budget.gzip - budget.limit)}`
+    : 'In the budget'
+  return `${start}: ${subject}, and the budget is ${kb(budget.limit)}.`
 }
 
 function describe(item: Item): string {

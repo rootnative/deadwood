@@ -2,11 +2,12 @@ import { DeadwoodError } from './errors'
 import { readExport } from './export/read'
 import { formatJson } from './report/json'
 import { buildReport } from './report/report'
+import { parseSize } from './report/size'
 import { formatText } from './report/text'
 import { version } from './version'
 
 export interface CliResult {
-  /** 0 on success, 2 on a usage error. */
+  /** 0 on success, 1 when the export is over the budget, 2 on a usage error. */
   code: number
   stdout: string
   stderr: string
@@ -22,6 +23,8 @@ Usage:
   deadwood help           Print this help.
 
 Options of check:
+  --budget <size>         Give exit code 1 when the heaviest page is above
+                          this size after gzip, such as 900kb or 1.5mb.
   --json                  Print JSON for a program or an AI agent.
   --top <number>          How many items to list. The default is 10, and
                           all of them with --json.
@@ -50,6 +53,7 @@ export function run(args: readonly string[]): CliResult {
 function check(args: readonly string[]): CliResult {
   let dist: string | undefined
   let top: number | undefined
+  let budget: number | undefined
   let json = false
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string
@@ -60,6 +64,14 @@ function check(args: readonly string[]): CliResult {
         return usageError('--top needs a number from 1, such as "--top 20".')
       }
       top = Number(value)
+    } else if (name === '--budget') {
+      const size = parseSize(inline ?? args[++i] ?? '')
+      if (size === null) {
+        return usageError(
+          '--budget needs a size with a unit, such as "--budget 900kb".',
+        )
+      }
+      budget = size
     } else if (arg === '--json') {
       json = true
     } else if (arg.startsWith('-')) {
@@ -76,11 +88,11 @@ function check(args: readonly string[]): CliResult {
   }
 
   try {
-    const report = buildReport(readExport(dist ?? 'dist'))
+    const report = buildReport(readExport(dist ?? 'dist'), { budget })
     const stdout = json
       ? formatJson(report, { top })
       : formatText(report, { top })
-    return { code: 0, stdout, stderr: '' }
+    return { code: report.budget?.over ? 1 : 0, stdout, stderr: '' }
   } catch (error) {
     if (error instanceof DeadwoodError) return usageError(error.message)
     throw error

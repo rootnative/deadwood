@@ -157,6 +157,47 @@ describe('buildReport', () => {
     expect(page?.gzip).toBe((page?.html.gzip ?? 0) + r.bundles.gzip + font.gzip)
   })
 
+  it('has no budget when the options give none', () => {
+    expect(report().report).not.toHaveProperty('budget')
+  })
+
+  it('measures the heaviest page for a budget', () => {
+    writeExport(dist, {
+      ...APP,
+      pages: { 'light.html': ['entry'], 'index.html': ['layout', 'entry'] },
+    })
+    const graph = readExport(dist)
+    const heaviest = buildReport(graph).pages[0]
+    if (!heaviest) throw new Error('no page')
+
+    expect(heaviest.file).toBe('index.html')
+    expect(buildReport(graph, { budget: heaviest.gzip - 1 }).budget).toEqual({
+      limit: heaviest.gzip - 1,
+      page: 'index.html',
+      gzip: heaviest.gzip,
+      over: true,
+    })
+    // A page of the size of the budget is in the budget.
+    expect(buildReport(graph, { budget: heaviest.gzip }).budget).toMatchObject({
+      page: 'index.html',
+      over: false,
+    })
+  })
+
+  it('measures the bundles and the assets when the export has no page', () => {
+    writeExport(dist, { ...APP, pages: {} })
+    const graph = readExport(dist)
+    const { total } = buildReport(graph)
+
+    expect(buildReport(graph, { budget: total.gzip - 1 }).budget).toEqual({
+      limit: total.gzip - 1,
+      page: null,
+      gzip: total.gzip,
+      over: true,
+    })
+    expect(buildReport(graph, { budget: total.gzip }).budget?.over).toBe(false)
+  })
+
   it('gives the same report for the same export', () => {
     const { graph, report: r } = report()
 

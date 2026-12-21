@@ -25,6 +25,28 @@ export interface Report {
   items: Item[]
   /** Things that the reader can't explain. */
   problems: string[]
+  /** Only with a budget. */
+  budget?: Budget
+}
+
+/** The size that a budget measures, and the result. */
+export interface Budget {
+  /** The limit, in bytes after gzip. */
+  limit: number
+  /**
+   * The heaviest page: the budget measures its HTML, scripts and fonts.
+   * `null` for an export with no page: the budget then measures the
+   * bundles and the assets.
+   */
+  page: string | null
+  gzip: number
+  /** `true` when the size is above the limit. */
+  over: boolean
+}
+
+export interface ReportOptions {
+  /** A limit in bytes after gzip for the heaviest page. */
+  budget?: number
 }
 
 /** What the browser loads for one page before the app does a request of its own. */
@@ -51,7 +73,10 @@ export interface Item extends Size {
 }
 
 /** Measures an export: its size, its pages, and what it has, the heaviest first. */
-export function buildReport(graph: ExportGraph): Report {
+export function buildReport(
+  graph: ExportGraph,
+  options: ReportOptions = {},
+): Report {
   const bundles = count(graph.bundles)
   const assets = count([...graph.assets.values()])
   const total = add(bundles, assets)
@@ -90,23 +115,35 @@ export function buildReport(graph: ExportGraph): Report {
     })
   }
 
+  const pages = readPages(graph).map((page) => ({
+    file: page.file,
+    ...page.total,
+    html: { bytes: page.bytes, gzip: page.gzip },
+    scripts: count(page.bundles),
+    fonts: count(page.fonts),
+  }))
+
   return {
     platform: graph.platform,
     total,
     bundles,
     assets,
-    pages: readPages(graph).map((page) => ({
-      file: page.file,
-      ...page.total,
-      html: { bytes: page.bytes, gzip: page.gzip },
-      scripts: count(page.bundles),
-      fonts: count(page.fonts),
-    })),
+    pages,
     items: items
       .map((item) => ({ ...item, share: shareOf(item.gzip, total.gzip) }))
       .sort((a, b) => b.gzip - a.gzip || (rank(a) < rank(b) ? -1 : 1)),
     problems: graph.problems,
+    ...(options.budget !== undefined && {
+      budget: measure(options.budget, pages, total),
+    }),
   }
+}
+
+// `readPages` gives the heaviest page first.
+function measure(limit: number, pages: PageWeight[], total: Size): Budget {
+  const [heaviest] = pages
+  const gzip = heaviest?.gzip ?? total.gzip
+  return { limit, page: heaviest?.file ?? null, gzip, over: gzip > limit }
 }
 
 function chainOf(graph: ExportGraph, modules: number[]): string[] {

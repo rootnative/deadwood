@@ -143,6 +143,55 @@ describe('formatText', () => {
   })
 })
 
+describe('formatText with a budget', () => {
+  const last = (report: Report) => formatText(report).split('\n').slice(-3)
+
+  it('prints the heaviest page and the budget at the end, when over', () => {
+    const budget = {
+      limit: 900 * KB,
+      page: 'index.html',
+      gzip: 1283 * KB,
+      over: true,
+    }
+
+    expect(last({ ...REPORT, problems: ['A problem.'], budget })).toEqual([
+      '',
+      'Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.',
+      '',
+    ])
+  })
+
+  it('prints the same parts when in the budget', () => {
+    const budget = {
+      limit: 1536 * KB,
+      page: 'index.html',
+      gzip: 1283 * KB,
+      over: false,
+    }
+
+    expect(last({ ...REPORT, budget })).toEqual([
+      '',
+      'In the budget: index.html is 1,283 KB, and the budget is 1,536 KB.',
+      '',
+    ])
+  })
+
+  it('names the bundles and the assets for an export with no page', () => {
+    const budget = {
+      limit: 1272 * KB - 300,
+      page: null,
+      gzip: 1272 * KB,
+      over: true,
+    }
+
+    expect(last({ ...REPORT, pages: [], budget })).toEqual([
+      '',
+      'Over the budget by 0.3 KB: the bundles and the assets are 1,272 KB, and the budget is 1,272 KB.',
+      '',
+    ])
+  })
+})
+
 describe('kb', () => {
   it.each([
     [0, '0.0 KB'],
