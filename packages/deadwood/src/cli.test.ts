@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import pkg from '../package.json'
 import { run } from './cli'
+import { writeExport } from './testing/write-export'
 
 describe('run', () => {
   it.each(['version', '--version', '-v'])(
@@ -22,6 +26,7 @@ describe('run', () => {
       expect(result.code).toBe(0)
       expect(result.stdout).toContain(`deadwood ${pkg.version}`)
       expect(result.stdout).toContain('deadwood version')
+      expect(result.stdout).toContain('deadwood check [dist]')
     },
   )
 
@@ -31,5 +36,117 @@ describe('run', () => {
     expect(result.stdout).toBe('')
     expect(result.stderr).toContain('"prune" isn\'t a command')
     expect(result.stderr).toContain('deadwood help')
+  })
+})
+
+describe('run check', () => {
+  let dist: string
+  beforeEach(() => {
+    dist = mkdtempSync(join(tmpdir(), 'deadwood-cli-'))
+  })
+  afterEach(() => {
+    rmSync(dist, { recursive: true, force: true })
+  })
+
+  const FONT = '/assets/node_modules/@scope/icons/fonts/Icons.6e43.ttf'
+  const writeApp = () =>
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/node_modules/expo-router/entry.js', deps: [2] },
+            { id: 2, path: '/app?ctx=1', asyncDeps: { 3: 'index' } },
+          ],
+          roots: [1],
+        },
+        {
+          name: 'index',
+          modules: [
+            { id: 3, path: '/app/index.tsx', deps: [4, 6] },
+            { id: 4, path: '/node_modules/@scope/icons/index.js', deps: [5] },
+            {
+              id: 5,
+              path: '/node_modules/@scope/icons/fonts/Icons.ttf',
+              asset: { path: FONT, bytes: 6000 },
+            },
+            { id: 6, path: '/node_modules/react/index.js', padding: 4000 },
+          ],
+        },
+      ],
+    })
+
+  it('prints the weight of the export and its heaviest items', () => {
+    writeApp()
+    const result = run(['check', dist])
+
+    expect(result).toMatchObject({ code: 0, stderr: '' })
+    const lines = result.stdout.split('\n')
+    expect(lines[0]).toBe('web export, sizes after gzip')
+    expect(lines[2]).toMatch(
+      /^Total {2}[\d.]+ KB {2}2 bundles \d\.\d KB, 1 asset 5\.9 KB$/,
+    )
+    expect(lines[5]).toMatch(
+      /^ {2}[\d.]+ KB {2}index\.html {2}HTML 0\.\d KB, 2 scripts \d\.\d KB, 1 font 5\.9 KB$/,
+    )
+    expect(lines[7]).toBe('Heaviest: 5 of 5')
+    expect(lines[8]).toMatch(
+      /^ {2}5\.9 KB {2}\d\d\.\d% {2}asset {4}Icons\.6e43\.ttf$/,
+    )
+    expect(lines[9]?.trim()).toBe('app/index.tsx → @scope/icons')
+    expect(lines[10]).toMatch(/package {2}react \(1 module\)$/)
+    expect(lines[11]?.trim()).toBe('app/index.tsx → react')
+  })
+
+  it('gives the same text for the same export', () => {
+    writeApp()
+
+    expect(run(['check', dist]).stdout).toBe(run(['check', dist]).stdout)
+  })
+
+  it.each([[['--top', '2']], [['--top=2']]])(
+    'prints the number of items of %j',
+    (option) => {
+      writeApp()
+      const before = run(['check', ...option, dist])
+      const after = run(['check', dist, ...option])
+
+      expect(before.stdout).toContain('Heaviest: 2 of 5\n')
+      expect(before.stdout).not.toContain('@scope/icons (1 module)')
+      expect(after).toEqual(before)
+    },
+  )
+
+  it.each([
+    [['--top'], '--top needs a number'],
+    [['--top', '0'], '--top needs a number'],
+    [['--top', 'ten'], '--top needs a number'],
+    [['--top=1.5'], '--top needs a number'],
+    [['--tpo', '3'], '"--tpo" isn\'t an option of check'],
+    [['-x'], '"-x" isn\'t an option of check'],
+    [['dist', 'build'], 'it got two folders: dist and build'],
+  ])('gives exit code 2 for %j', (args, message) => {
+    const result = run(['check', ...args])
+
+    expect(result.code).toBe(2)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain(message)
+  })
+
+  it('gives exit code 2 and the export command for a folder with no export', () => {
+    const result = run(['check', dist])
+
+    expect(result.code).toBe(2)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toMatch(/^deadwood: .* has no web bundles/)
+    expect(result.stderr).toContain('expo export --platform web --source-maps')
+  })
+
+  it('reads the folder `dist` when the command line has no folder', () => {
+    const result = run(['check'])
+
+    // The tests run in the package folder, which has no export in `dist`.
+    expect(result.code).toBe(2)
+    expect(result.stderr).toMatch(/^deadwood: dist has no web bundles/)
   })
 })

@@ -39,7 +39,7 @@ export interface BundleSpec {
 export interface ExportSpec {
   platform?: string
   bundles: BundleSpec[]
-  /** Each HTML page, with the names of the bundles that it loads. The default is `index.html` with all of them. */
+  /** Each HTML page (`index.html`, `docs/intro.html`), with the names of the bundles that it loads. The default is `index.html` with all of them. */
   pages?: Record<string, string[]>
 }
 
@@ -119,6 +119,7 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     const scripts = names
       .map((n) => `<script src="${fileOf(n)}" defer></script>`)
       .join('')
+    mkdirSync(dirname(join(dist, page)), { recursive: true })
     writeFileSync(
       join(dist, page),
       `<!DOCTYPE html><html><head>${scripts}</head><body><div id="root"></div></body></html>`,

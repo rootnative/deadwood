@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Item, PageWeight, Report } from './report'
+import { formatText, kb } from './text'
+
+const KB = 1024
+const size = (gzipKb: number) => ({
+  bytes: Math.round(gzipKb * KB * 3),
+  gzip: Math.round(gzipKb * KB),
+})
+
+function page(file: string, html: number, js: number, font: number) {
+  return {
+    file,
+    ...size(html + js + font),
+    html: size(html),
+    scripts: { count: 5, ...size(js) },
+    fonts: { count: font > 0 ? 1 : 0, ...size(font) },
+  } satisfies PageWeight
+}
+
+function item(
+  kind: Item['kind'],
+  name: string,
+  gzipKb: number,
+  modules: number,
+  chain: string[] = [],
+): Item {
+  return { kind, name, ...size(gzipKb), share: gzipKb / 1272, modules, chain }
+}
+
+const REPORT: Report = {
+  platform: 'web',
+  total: size(1272),
+  bundles: { count: 7, ...size(682) },
+  assets: { count: 13, ...size(590) },
+  pages: [
+    page('index.html', 24, 678, 581),
+    page('docs/intro.html', 8.7, 654, 0),
+  ],
+  items: [
+    item(
+      'asset',
+      '/assets/node_modules/@scope/icons/fonts/Icons.6e435534bd35da5fef04168860a9b8fa.ttf',
+      581,
+      1,
+      ['app/_layout.tsx', 'ui-kit', '@scope/icons'],
+    ),
+    item('package', 'expo-router', 124, 391, ['expo-router']),
+    item('app', 'app', 35, 49),
+    item('package', 'tiny', 5.3, 1, ['app/index.tsx', 'tiny']),
+    item('asset', '/assets/assets/logo.png', 0.4, 2, [
+      'app/index.tsx',
+      'assets/logo.png',
+    ]),
+  ],
+  problems: [],
+}
+
+describe('formatText', () => {
+  it('prints the export, its pages and the heaviest items', () => {
+    expect(formatText(REPORT)).toBe(
+      [
+        'web export, sizes after gzip',
+        '',
+        'Total  1,272 KB  7 bundles 682 KB, 13 assets 590 KB',
+        '',
+        'Pages',
+        '  1,283 KB  index.html       HTML 24 KB, 5 scripts 678 KB, 1 font 581 KB',
+        '    663 KB  docs/intro.html  HTML 8.7 KB, 5 scripts 654 KB',
+        '',
+        'Heaviest: 5 of 5',
+        '  581 KB  45.7%  asset    Icons.ttf',
+        '                          app/_layout.tsx → ui-kit → @scope/icons',
+        '  124 KB   9.7%  package  expo-router (391 modules)',
+        '   35 KB   2.8%  app      your code (49 modules)',
+        '  5.3 KB   0.4%  package  tiny (1 module)',
+        '                          app/index.tsx → tiny',
+        '  0.4 KB   0.0%  asset    logo.png',
+        '                          app/index.tsx → assets/logo.png',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('prints only the number of items of `top`', () => {
+    const text = formatText(REPORT, { top: 2 })
+
+    expect(text).toContain('Heaviest: 2 of 5\n')
+    expect(text).toContain('expo-router (391 modules)\n')
+    expect(text).not.toContain('your code')
+  })
+
+  it('prints no page list for an export with no page, and one of each thing', () => {
+    const report: Report = {
+      ...REPORT,
+      bundles: { count: 1, ...size(682) },
+      assets: { count: 1, ...size(590) },
+      pages: [],
+      items: [],
+    }
+
+    expect(formatText(report)).toBe(
+      [
+        'web export, sizes after gzip',
+        '',
+        'Total  1,272 KB  1 bundle 682 KB, 1 asset 590 KB',
+        '',
+      ].join('\n'),
+    )
+  })
+
+  it('prints 10 pages, and the number of the others', () => {
+    const pages = Array.from({ length: 12 }, (_, i) =>
+      page(`p${i}.html`, 1, 100 - i, 0),
+    )
+    const lines = formatText({ ...REPORT, pages, items: [] }).split('\n')
+
+    expect(lines.slice(4, 7)).toEqual([
+      'Pages',
+      '  101 KB  p0.html  HTML 1.0 KB, 5 scripts 100 KB',
+      '  100 KB  p1.html  HTML 1.0 KB, 5 scripts 99 KB',
+    ])
+    expect(lines.slice(14, 17)).toEqual([
+      '   92 KB  p9.html  HTML 1.0 KB, 5 scripts 91 KB',
+      '  and 2 more pages',
+      '',
+    ])
+  })
+
+  it('prints the problems of the reader at the end', () => {
+    const text = formatText({
+      ...REPORT,
+      problems: ['Module 1 (/app/a.ts) needs module 9, which no bundle has.'],
+    })
+
+    expect(text.split('\n').slice(-4)).toEqual([
+      '',
+      'deadwood could not read all of the export:',
+      '  Module 1 (/app/a.ts) needs module 9, which no bundle has.',
+      '',
+    ])
+  })
+})
+
+describe('kb', () => {
+  it.each([
+    [0, '0.0 KB'],
+    [449, '0.4 KB'],
+    [10_187, '9.9 KB'],
+    [10_189, '10 KB'],
+    [999 * KB, '999 KB'],
+    [1_313_778, '1,283 KB'],
+    [12_345_678, '12,056 KB'],
+    [2_000_000 * KB, '2,000,000 KB'],
+  ])('writes %d bytes as %s', (bytes, text) => {
+    expect(kb(bytes)).toBe(text)
+  })
+})

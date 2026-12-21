@@ -1,3 +1,7 @@
+import { DeadwoodError } from './errors'
+import { readExport } from './export/read'
+import { buildReport } from './report/report'
+import { formatText } from './report/text'
 import { version } from './version'
 
 export interface CliResult {
@@ -11,13 +15,20 @@ const HELP = `deadwood ${version}
 Finds the code and assets that a React Native or Expo app ships but doesn't use.
 
 Usage:
-  deadwood version     Print the version.
-  deadwood help        Print this help.
+  deadwood check [dist]   List the heaviest packages and assets of an export.
+                          The default folder is dist.
+  deadwood version        Print the version.
+  deadwood help           Print this help.
+
+Options of check:
+  --top <number>          How many items to list. The default is 10.
+
+Make the export with: npx expo export --platform web --source-maps
 `
 
-/** Runs one command line, with no side effects. `bin.ts` writes the result. */
+/** Runs one command line. It writes nothing: `bin.ts` writes the result. */
 export function run(args: readonly string[]): CliResult {
-  const [command] = args
+  const [command, ...rest] = args
   if (
     command === undefined ||
     command === 'help' ||
@@ -29,9 +40,44 @@ export function run(args: readonly string[]): CliResult {
   if (command === 'version' || command === '--version' || command === '-v') {
     return { code: 0, stdout: `${version}\n`, stderr: '' }
   }
-  return {
-    code: 2,
-    stdout: '',
-    stderr: `deadwood: "${command}" isn't a command. Run "deadwood help".\n`,
+  if (command === 'check') return check(rest)
+  return usageError(`"${command}" isn't a command. Run "deadwood help".`)
+}
+
+function check(args: readonly string[]): CliResult {
+  let dist: string | undefined
+  let top = 10
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] as string
+    const [name, inline] = arg.startsWith('--') ? arg.split('=', 2) : [arg]
+    if (name === '--top') {
+      const value = inline ?? args[++i] ?? ''
+      if (!/^[1-9]\d*$/.test(value)) {
+        return usageError('--top needs a number from 1, such as "--top 20".')
+      }
+      top = Number(value)
+    } else if (arg.startsWith('-')) {
+      return usageError(
+        `"${name}" isn't an option of check. Run "deadwood help".`,
+      )
+    } else if (dist === undefined) {
+      dist = arg
+    } else {
+      return usageError(
+        `check reads one export, but it got two folders: ${dist} and ${arg}.`,
+      )
+    }
   }
+
+  try {
+    const report = buildReport(readExport(dist ?? 'dist'))
+    return { code: 0, stdout: formatText(report, { top }), stderr: '' }
+  } catch (error) {
+    if (error instanceof DeadwoodError) return usageError(error.message)
+    throw error
+  }
+}
+
+function usageError(message: string): CliResult {
+  return { code: 2, stdout: '', stderr: `deadwood: ${message}\n` }
 }

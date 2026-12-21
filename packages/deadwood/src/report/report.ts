@@ -1,0 +1,136 @@
+import { chainToAny, describeChain } from '../export/graph'
+import { readPages } from '../export/page'
+import type { ExportGraph, Module } from '../export/types'
+
+export interface Size {
+  bytes: number
+  /** The size after gzip. For a module, a share of the gzip size of its bundle. */
+  gzip: number
+}
+
+export interface Count extends Size {
+  count: number
+}
+
+/** What `deadwood check` gives for one export. */
+export interface Report {
+  platform: string
+  /** The bundles, and the assets that a module uses. */
+  total: Size
+  bundles: Count
+  assets: Count
+  /** Each HTML page that loads a bundle, the heaviest first. */
+  pages: PageWeight[]
+  /** Each package, each asset and the code of the app, the heaviest first. */
+  items: Item[]
+  /** Things that the reader can't explain. */
+  problems: string[]
+}
+
+/** What the browser loads for one page before the app does a request of its own. */
+export interface PageWeight extends Size {
+  file: string
+  html: Size
+  scripts: Count
+  fonts: Count
+}
+
+export interface Item extends Size {
+  kind: 'package' | 'asset' | 'app'
+  /** The name of the package, the path of the asset in the export, or `app`. */
+  name: string
+  /** The part of the gzip size of the export, from 0 to 1. */
+  share: number
+  /** The modules of the package or of the app, or the modules that use the asset. */
+  modules: number
+  /**
+   * The import that brings the item into the export, from the first file of
+   * the app. Empty for the code of the app.
+   */
+  chain: string[]
+}
+
+/** Measures an export: its size, its pages, and what it has, the heaviest first. */
+export function buildReport(graph: ExportGraph): Report {
+  const bundles = count(graph.bundles)
+  const assets = count([...graph.assets.values()])
+  const total = add(bundles, assets)
+
+  const byPackage = new Map<string | null, Module[]>()
+  for (const module of graph.modules.values()) {
+    const group = byPackage.get(module.package)
+    if (group) group.push(module)
+    else byPackage.set(module.package, [module])
+  }
+
+  const items: Omit<Item, 'share'>[] = []
+  for (const [name, modules] of byPackage) {
+    items.push({
+      kind: name === null ? 'app' : 'package',
+      name: name ?? 'app',
+      ...sum(modules),
+      modules: modules.length,
+      chain:
+        name === null
+          ? []
+          : chainOf(
+              graph,
+              modules.map((m) => m.id),
+            ),
+    })
+  }
+  for (const asset of graph.assets.values()) {
+    items.push({
+      kind: 'asset',
+      name: asset.path,
+      bytes: asset.bytes,
+      gzip: asset.gzip,
+      modules: asset.modules.length,
+      chain: chainOf(graph, asset.modules),
+    })
+  }
+
+  return {
+    platform: graph.platform,
+    total,
+    bundles,
+    assets,
+    pages: readPages(graph).map((page) => ({
+      file: page.file,
+      ...page.total,
+      html: { bytes: page.bytes, gzip: page.gzip },
+      scripts: count(page.bundles),
+      fonts: count(page.fonts),
+    })),
+    items: items
+      .map((item) => ({ ...item, share: shareOf(item.gzip, total.gzip) }))
+      .sort((a, b) => b.gzip - a.gzip || (rank(a) < rank(b) ? -1 : 1)),
+    problems: graph.problems,
+  }
+}
+
+function chainOf(graph: ExportGraph, modules: number[]): string[] {
+  const chain = chainToAny(graph, modules)
+  return chain ? describeChain(graph, chain) : []
+}
+
+function sum(parts: Size[]): Size {
+  return parts.reduce<Size>(add, { bytes: 0, gzip: 0 })
+}
+
+function count(parts: Size[]): Count {
+  return { count: parts.length, ...sum(parts) }
+}
+
+function add(a: Size, b: Size): Size {
+  return { bytes: a.bytes + b.bytes, gzip: a.gzip + b.gzip }
+}
+
+// Four decimals, so that the JSON output has no long fraction.
+function shareOf(part: number, whole: number) {
+  return whole === 0 ? 0 : Math.round((part / whole) * 10000) / 10000
+}
+
+// The order of two items with the same size must not change from run to run.
+const rank = (item: { kind: string; name: string }) =>
+  `${item.kind} ${item.name}`

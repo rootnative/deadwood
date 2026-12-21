@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DeadwoodError } from '../errors'
 import { type ExportSpec, writeExport } from '../testing/write-export'
-import { readPage } from './page'
+import { readPage, readPages } from './page'
 import { readExport } from './read'
 
 let dist: string
@@ -148,5 +148,29 @@ describe('readPage', () => {
 
     expect(() => readPage(graph, 'missing.html')).toThrow(DeadwoodError)
     expect(() => readPage(graph, 'missing.html')).toThrow(/no missing\.html/)
+  })
+})
+
+describe('readPages', () => {
+  it('gives each page that loads a bundle, the heaviest first', () => {
+    writeExport(dist, {
+      ...APP,
+      pages: { ...APP.pages, 'docs/intro.html': ['entry'] },
+    })
+    writeFileSync(join(dist, 'verification.html'), '<html>a public file</html>')
+    const pages = readPages(readExport(dist))
+
+    expect(pages.map((p) => p.file)).toEqual([
+      'index.html',
+      'about.html',
+      'docs/intro.html',
+    ])
+    expect(pages.map((p) => p.fonts.length)).toEqual([1, 1, 0])
+  })
+
+  it('gives no page for an export with no HTML', () => {
+    writeExport(dist, { ...APP, pages: {} })
+
+    expect(readPages(readExport(dist))).toEqual([])
   })
 })

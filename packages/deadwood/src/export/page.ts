@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -64,6 +64,19 @@ export function readPage(graph: ExportGraph, file = 'index.html'): Page {
     page.total.gzip += part.gzip
   }
   return page
+}
+
+/**
+ * Each HTML page of the export that loads a bundle, the heaviest first. A
+ * page with no bundle, such as a file from the `public` folder, isn't a
+ * page of the app.
+ */
+export function readPages(graph: ExportGraph): Page[] {
+  return readdirSync(graph.dist, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.html'))
+    .map((file) => readPage(graph, file.replaceAll('\\', '/')))
+    .filter((page) => page.bundles.length > 0)
+    .sort((a, b) => b.total.gzip - a.total.gzip || (a.file < b.file ? -1 : 1))
 }
 
 // The path can have a start that the export doesn't: the `baseUrl` of the

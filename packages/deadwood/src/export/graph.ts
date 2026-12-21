@@ -60,30 +60,65 @@ export function removal(graph: ExportGraph, cut: Iterable<number>): Removal {
  * `null` when no root reaches the module.
  */
 export function chainTo(graph: ExportGraph, target: number): number[] | null {
+  return chainToAny(graph, [target])
+}
+
+/**
+ * The shortest import chain from an entry root to the nearest module of
+ * `targets`. For the modules of a package, it is the import that brings
+ * the package into the export. `null` when no root reaches one of them.
+ */
+export function chainToAny(
+  graph: ExportGraph,
+  targets: Iterable<number>,
+): number[] | null {
+  const wanted = new Set(targets)
   const parent = new Map<number, number | null>()
   for (const root of graph.roots) {
     if (graph.modules.has(root) && !parent.has(root)) parent.set(root, null)
   }
   const queue = [...parent.keys()]
-  for (let at = 0; at < queue.length && !parent.has(target); at++) {
+  let found = queue.find((id) => wanted.has(id))
+  for (let at = 0; at < queue.length && found === undefined; at++) {
     const id = queue[at] as number
-    for (const dep of graph.modules.get(id)?.deps ?? []) {
+    for (const dep of importsOf(graph, id)) {
       if (parent.has(dep) || !graph.modules.has(dep)) continue
       parent.set(dep, id)
       queue.push(dep)
+      if (wanted.has(dep)) {
+        found = dep
+        break
+      }
     }
   }
-  if (!parent.has(target)) return null
+  if (found === undefined) return null
 
   const chain: number[] = []
   for (
-    let id: number | null = target;
+    let id: number | null = found;
     id !== null;
     id = parent.get(id) ?? null
   ) {
     chain.unshift(id)
   }
   return chain
+}
+
+// Metro sorts the routes of a `require.context` by name, so `+not-found`
+// comes before `_layout`. A layout runs before its routes. With two chains
+// of the same length, show the one through the layout, then through the
+// route nearest to the root, and through a `+` file only when no other is.
+function importsOf(graph: ExportGraph, id: number): number[] {
+  const module = graph.modules.get(id)
+  if (!module) return []
+  if (!isContext(module)) return module.deps
+  const rank = (dep: number) => {
+    const path = graph.modules.get(dep)?.path ?? ''
+    const file = path.split('/').pop() ?? ''
+    const kind = file.startsWith('_layout.') ? 0 : file.startsWith('+') ? 2 : 1
+    return kind * 1000 + path.split('/').length
+  }
+  return [...module.deps].sort((a, b) => rank(a) - rank(b))
 }
 
 /**
@@ -104,8 +139,12 @@ export function describeChain(graph: ExportGraph, chain: number[]): string[] {
   return labels
 }
 
+function isAppFile(module: Module) {
+  return module.package === null && !isContext(module)
+}
+
 // A `require.context` has a path such as `/app?ctx=fbaa43`. Metro makes it:
 // it isn't a file that the user can open.
-function isAppFile(module: Module) {
-  return module.package === null && !module.path.includes('?ctx=')
+function isContext(module: Module) {
+  return module.path.includes('?ctx=')
 }

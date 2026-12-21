@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { type ExportSpec, writeExport } from '../testing/write-export'
-import { chainTo, describeChain, reachable, removal } from './graph'
+import { chainTo, chainToAny, describeChain, reachable, removal } from './graph'
 import { readExport } from './read'
 import type { ExportGraph } from './types'
 
@@ -179,6 +179,65 @@ describe('chainTo', () => {
 
     expect(chainTo(graph, 21)).toBeNull()
     expect(chainTo(graph, 999)).toBeNull()
+  })
+})
+
+describe('chainToAny', () => {
+  it('gives the chain to the nearest module of a package', () => {
+    const graph = readApp()
+
+    // 8 is the module that the UI library imports. 10 is one step more.
+    expect(chainToAny(graph, [10, 9, 8])).toEqual([1, 3, 4, 6, 7, 8])
+    expect(chainToAny(graph, idsOfPackage(graph, 'shared'))).toEqual([
+      1, 3, 4, 6, 13,
+    ])
+    expect(chainToAny(graph, [16, 10])).toEqual([16])
+  })
+
+  it('gives null when no root reaches one of the modules', () => {
+    const graph = readApp()
+
+    expect(chainToAny(graph, [20, 21])).toBeNull()
+    expect(chainToAny(graph, [])).toBeNull()
+  })
+
+  it('goes through the layout, then through the route nearest to the root', () => {
+    // The order of the routes is the order of Metro: by name.
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/node_modules/expo-router/entry.js', deps: [2] },
+            {
+              id: 2,
+              path: '/app?ctx=1',
+              asyncDeps: { 3: 'routes', 4: 'routes', 5: 'routes', 6: 'routes' },
+            },
+          ],
+          roots: [1],
+        },
+        {
+          name: 'routes',
+          modules: [
+            { id: 3, path: '/app/(tabs)/_layout.tsx', deps: [7, 8] },
+            { id: 4, path: '/app/+not-found.tsx', deps: [7, 8, 9, 10] },
+            { id: 5, path: '/app/_layout.tsx', deps: [7] },
+            { id: 6, path: '/app/index.tsx', deps: [7, 8, 9] },
+            { id: 7, path: '/node_modules/in-all/index.js' },
+            { id: 8, path: '/node_modules/not-in-root-layout/index.js' },
+            { id: 9, path: '/node_modules/in-two-routes/index.js' },
+            { id: 10, path: '/node_modules/in-not-found/index.js' },
+          ],
+        },
+      ],
+    })
+    const graph = readExport(dist)
+
+    expect(chainTo(graph, 7)).toEqual([1, 2, 5, 7])
+    expect(chainTo(graph, 8)).toEqual([1, 2, 3, 8])
+    expect(chainTo(graph, 9)).toEqual([1, 2, 6, 9])
+    expect(chainTo(graph, 10)).toEqual([1, 2, 4, 10])
   })
 })
 
