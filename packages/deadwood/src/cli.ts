@@ -1,5 +1,6 @@
 import { DeadwoodError } from './errors'
 import { readExport } from './export/read'
+import { formatJson } from './report/json'
 import { buildReport } from './report/report'
 import { formatText } from './report/text'
 import { version } from './version'
@@ -21,7 +22,9 @@ Usage:
   deadwood help           Print this help.
 
 Options of check:
-  --top <number>          How many items to list. The default is 10.
+  --json                  Print JSON for a program or an AI agent.
+  --top <number>          How many items to list. The default is 10, and
+                          all of them with --json.
 
 Make the export with: npx expo export --platform web --source-maps
 `
@@ -46,7 +49,8 @@ export function run(args: readonly string[]): CliResult {
 
 function check(args: readonly string[]): CliResult {
   let dist: string | undefined
-  let top = 10
+  let top: number | undefined
+  let json = false
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string
     const [name, inline] = arg.startsWith('--') ? arg.split('=', 2) : [arg]
@@ -56,6 +60,8 @@ function check(args: readonly string[]): CliResult {
         return usageError('--top needs a number from 1, such as "--top 20".')
       }
       top = Number(value)
+    } else if (arg === '--json') {
+      json = true
     } else if (arg.startsWith('-')) {
       return usageError(
         `"${name}" isn't an option of check. Run "deadwood help".`,
@@ -71,7 +77,10 @@ function check(args: readonly string[]): CliResult {
 
   try {
     const report = buildReport(readExport(dist ?? 'dist'))
-    return { code: 0, stdout: formatText(report, { top }), stderr: '' }
+    const stdout = json
+      ? formatJson(report, { top })
+      : formatText(report, { top })
+    return { code: 0, stdout, stderr: '' }
   } catch (error) {
     if (error instanceof DeadwoodError) return usageError(error.message)
     throw error

@@ -11,6 +11,7 @@ export {
 export { readPage, readPages, type Page } from './export/page'
 export { readExport } from './export/read'
 export type { Asset, Bundle, ExportGraph, Module } from './export/types'
+export { formatJson, type JsonOptions } from './report/json'
 export {
   buildReport,
   type Count,

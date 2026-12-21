@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import pkg from '../package.json'
 import { run } from './cli'
+import { readExport } from './export/read'
+import { buildReport, type Report } from './report/report'
 import { writeExport } from './testing/write-export'
 
 describe('run', () => {
@@ -96,6 +98,42 @@ describe('run check', () => {
     expect(lines[9]?.trim()).toBe('app/index.tsx → @scope/icons')
     expect(lines[10]).toMatch(/package {2}react \(1 module\)$/)
     expect(lines[11]?.trim()).toBe('app/index.tsx → react')
+  })
+
+  it('prints the report as JSON for --json', () => {
+    writeApp()
+    const result = run(['check', dist, '--json'])
+    const report = JSON.parse(result.stdout) as Report
+
+    expect(result).toMatchObject({ code: 0, stderr: '' })
+    expect(report).toEqual(buildReport(readExport(dist)))
+    expect(report.items).toHaveLength(5)
+    expect(report.items[0]).toMatchObject({
+      kind: 'asset',
+      name: FONT,
+      bytes: 6000,
+      chain: ['app/index.tsx', '@scope/icons'],
+    })
+    expect(report.pages[0]?.file).toBe('index.html')
+    // The path of the folder changes from machine to machine.
+    expect(result.stdout).not.toContain(JSON.stringify(dist).slice(1, -1))
+  })
+
+  it('prints the number of items of --top in the JSON too', () => {
+    writeApp()
+    const report = JSON.parse(
+      run(['check', '--json', '--top', '2', dist]).stdout,
+    ) as Report
+
+    expect(report.items.map((i) => i.name)).toEqual([FONT, 'react'])
+  })
+
+  it('prints no JSON for a usage error', () => {
+    const result = run(['check', dist, '--json'])
+
+    expect(result.code).toBe(2)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toMatch(/^deadwood: .* has no web bundles/)
   })
 
   it('gives the same text for the same export', () => {
