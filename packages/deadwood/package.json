@@ -1,0 +1,63 @@
+{
+  "name": "@rootnative/deadwood",
+  "version": "0.0.0",
+  "description": "Chop the dead code to make the codebase eco friendly. deadwood by Root Native finds the code and assets that a React Native or Expo app ships but doesn't use, and tells you how to cut them.",
+  "license": "MIT",
+  "author": "Root Native",
+  "homepage": "https://github.com/rootnative/deadwood#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rootnative/deadwood.git",
+    "directory": "packages/deadwood"
+  },
+  "bugs": {
+    "url": "https://github.com/rootnative/deadwood/issues"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "metro",
+    "bundle-size",
+    "dead-code",
+    "performance",
+    "cli",
+    "ai-agents"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "deadwood": "./dist/bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prepack": "turbo run build --filter=@rootnative/deadwood",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint . --max-warnings 0",
+    "clean": "node -e \"for (const p of ['dist', '.turbo']) require('node:fs').rmSync(p, { recursive: true, force: true })\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.2",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
