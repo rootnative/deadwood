@@ -1,0 +1,106 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { writeExport } from './write-export'
+
+let dist: string
+beforeEach(() => {
+  dist = mkdtempSync(join(tmpdir(), 'deadwood-write-'))
+})
+afterEach(() => {
+  rmSync(dist, { recursive: true, force: true })
+})
+
+interface IndexMapJson {
+  sections: {
+    offset: { line: number; column: number }
+    map: { sources: string[] }
+  }[]
+}
+
+describe('writeExport', () => {
+  it('starts each section of the index map at the module of its file', () => {
+    const { files } = writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          scripts: [{ path: '__prelude__', code: 'var x=1' }],
+          modules: [
+            { id: 1, path: '/app/a.ts', deps: [2] },
+            { id: 2, path: '/node_modules/b/index.js' },
+          ],
+          roots: [1],
+        },
+      ],
+    })
+    const file = files.entry ?? ''
+    const code = readFileSync(join(dist, file), 'utf8')
+    const map = JSON.parse(
+      readFileSync(join(dist, `${file}.map`), 'utf8'),
+    ) as IndexMapJson
+    const lines = code.split('\n')
+
+    const starts = map.sections.map((s) =>
+      (lines[s.offset.line] ?? '').slice(s.offset.column, s.offset.column + 30),
+    )
+    expect(map.sections.map((s) => s.map.sources[0])).toEqual([
+      '__prelude__',
+      '/app/a.ts',
+      '/node_modules/b/index.js',
+    ])
+    expect(starts[0]).toBe('var x=1')
+    expect(starts[1]).toMatch(/^__d\(function/)
+    expect(code).toContain('},1,[2]);\n__d(function')
+    expect(code).toContain('__r(1);\n//# sourceMappingURL=')
+  })
+
+  it('writes the require.context form with the file of each async bundle', () => {
+    const { files } = writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/app?ctx=1', deps: [3], asyncDeps: { 2: 'route' } },
+          ],
+        },
+        { name: 'route', modules: [{ id: 2, path: '/app/index.tsx' }] },
+      ],
+    })
+    const code = readFileSync(join(dist, files.entry ?? ''), 'utf8')
+
+    expect(code).toContain(`},1,{"0":3,"1":2,"paths":{"2":"${files.route}"}});`)
+  })
+
+  it('writes the asset files and the HTML page that loads the bundles', () => {
+    const { files } = writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/a.png',
+              asset: { path: '/assets/a.1.png', bytes: 10 },
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(readFileSync(join(dist, '/assets/a.1.png'))).toHaveLength(10)
+    expect(readFileSync(join(dist, 'index.html'), 'utf8')).toContain(
+      `<script src="${files.entry}" defer></script>`,
+    )
+  })
+
+  it('writes no source map when asked', () => {
+    const { files } = writeExport(dist, {
+      bundles: [
+        { name: 'entry', modules: [{ id: 1, path: '/a.ts' }], map: 'none' },
+      ],
+    })
+    expect(existsSync(join(dist, `${files.entry}.map`))).toBe(false)
+  })
+})

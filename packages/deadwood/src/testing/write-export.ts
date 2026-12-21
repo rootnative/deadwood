@@ -1,0 +1,216 @@
+import { createHash } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+/** One module of a test export. */
+export interface ModuleSpec {
+  id: number
+  /** The path in the source map, such as `/app/index.tsx` or `/node_modules/react/index.js`. */
+  path: string
+  deps?: number[]
+  /**
+   * Async imports: the module id, and the name of the bundle that has it.
+   * The module gets the dependency object of a `require.context`.
+   */
+  asyncDeps?: Record<number, string>
+  /** The body of the module function. */
+  body?: string
+  /** Adds this many characters that gzip can't make much smaller. */
+  padding?: number
+  /** The original source in the source map. `null` leaves it out. The default is the body. */
+  source?: string | null
+  /** Makes an asset module: it exports this path, and the helper writes the file. */
+  asset?: { path: string; bytes: number; form?: 'string' | 'uri' }
+}
+
+/** One bundle file of a test export. */
+export interface BundleSpec {
+  /** The start of the file name, such as `entry` or `__common`. */
+  name: string
+  modules?: ModuleSpec[]
+  /** Script sections before the modules, as in the runtime bundle. */
+  scripts?: { path: string; code: string }[]
+  /** The modules that the bundle runs at its end, as `__r(id)`. */
+  roots?: number[]
+  /** `plain` writes a source map with no sections, and `none` writes no map. */
+  map?: 'index' | 'plain' | 'none'
+}
+
+export interface ExportSpec {
+  platform?: string
+  bundles: BundleSpec[]
+  /** Each HTML page, with the names of the bundles that it loads. The default is `index.html` with all of them. */
+  pages?: Record<string, string[]>
+}
+
+export interface WrittenExport {
+  dist: string
+  /** The path in the export of each bundle, by its name. */
+  files: Record<string, string>
+}
+
+/**
+ * Writes a small export in the format of `expo export --source-maps` for the
+ * web: Metro bundles with an index source map each, the asset files, and the
+ * HTML pages. The tests of the reader and of each rule use it, so a test
+ * needs no app and no build.
+ */
+export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
+  const platform = spec.platform ?? 'web'
+  const folder = `/_expo/static/js/${platform}`
+  mkdirSync(join(dist, folder), { recursive: true })
+
+  // The file names come first: a require.context names the file of another bundle.
+  const files: Record<string, string> = {}
+  for (const b of spec.bundles) {
+    const ids = (b.modules ?? []).map((m) => m.id).join(',')
+    files[b.name] = `${folder}/${b.name}-${md5(`${b.name}:${ids}`)}.js`
+  }
+  const fileOf = (name: string): string => {
+    const file = files[name]
+    if (file === undefined) throw new Error(`No bundle named ${name}`)
+    return file
+  }
+
+  for (const b of spec.bundles) {
+    let code = ''
+    const sections: Section[] = []
+    const add = (path: string, source: string | null, text: string) => {
+      sections.push({
+        offset: positionAfter(code),
+        map: sectionMap(path, source),
+      })
+      code += text
+    }
+    for (const s of b.scripts ?? []) add(s.path, s.code, `${s.code}\n`)
+    for (const m of b.modules ?? []) {
+      const body = bodyOf(m)
+      add(
+        m.path,
+        m.source === undefined ? body : m.source,
+        moduleText(m, body, fileOf),
+      )
+      if (m.asset) {
+        const file = join(dist, m.asset.path)
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, noiseBytes(m.asset.bytes, m.id))
+      }
+    }
+    for (const id of b.roots ?? []) code += `__r(${id});\n`
+    const file = fileOf(b.name)
+    code += `//# sourceMappingURL=${file}.map`
+    writeFileSync(join(dist, file), code)
+
+    const map = b.map ?? 'index'
+    if (map === 'index') {
+      writeJson(join(dist, `${file}.map`), { version: 3, sections })
+    } else if (map === 'plain') {
+      writeJson(join(dist, `${file}.map`), {
+        version: 3,
+        sources: sections.map((s) => s.map.sources[0]),
+        names: [],
+        mappings: '',
+      })
+    }
+  }
+
+  const pages = spec.pages ?? { 'index.html': spec.bundles.map((b) => b.name) }
+  for (const [page, names] of Object.entries(pages)) {
+    const scripts = names
+      .map((n) => `<script src="${fileOf(n)}" defer></script>`)
+      .join('')
+    writeFileSync(
+      join(dist, page),
+      `<!DOCTYPE html><html><head>${scripts}</head><body><div id="root"></div></body></html>`,
+    )
+  }
+
+  return { dist, files }
+}
+
+interface Section {
+  offset: { line: number; column: number }
+  map: ReturnType<typeof sectionMap>
+}
+
+function sectionMap(path: string, source: string | null) {
+  return {
+    version: 3,
+    sources: [path],
+    sourcesContent: [source],
+    names: [],
+    mappings: '',
+  }
+}
+
+/** The line and the column (in UTF-16 code units, as in a source map) where `code` ends. */
+function positionAfter(code: string) {
+  const lastBreak = code.lastIndexOf('\n')
+  return {
+    line: code.split('\n').length - 1,
+    column: code.length - (lastBreak + 1),
+  }
+}
+
+function bodyOf(m: ModuleSpec): string {
+  let body = m.body
+  if (body === undefined && m.asset) {
+    body =
+      m.asset.form === 'uri'
+        ? `"use strict";m.exports={uri:"${m.asset.path}",width:1,height:1,toString(){return this.uri}}`
+        : `"use strict";m.exports="${m.asset.path}"`
+  }
+  body ??= '"use strict";m.exports={}'
+  if (m.padding) body += `;var p="${noise(m.padding, m.id)}"`
+  return body
+}
+
+function moduleText(
+  m: ModuleSpec,
+  body: string,
+  fileOf: (name: string) => string,
+): string {
+  let deps = `[${(m.deps ?? []).join(',')}]`
+  if (m.asyncDeps) {
+    const asyncIds = Object.keys(m.asyncDeps).map(Number)
+    const all = [...(m.deps ?? []), ...asyncIds]
+    const object: Record<string, unknown> = Object.fromEntries(
+      all.map((d, i) => [String(i), d]),
+    )
+    object.paths = Object.fromEntries(
+      Object.entries(m.asyncDeps).map(([id, name]) => [id, fileOf(name)]),
+    )
+    deps = JSON.stringify(object)
+  }
+  return `__d(function(g,r,i,a,m,e,d){${body}},${m.id},${deps});\n`
+}
+
+const md5 = (text: string) => createHash('md5').update(text).digest('hex')
+
+function writeJson(file: string, value: unknown) {
+  writeFileSync(file, JSON.stringify(value))
+}
+
+/** Characters from a fixed generator, so the same spec gives the same bytes. */
+function noise(length: number, seed: number): string {
+  const alphabet =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  let state = seed + 1
+  let out = ''
+  for (let i = 0; i < length; i++) {
+    state = (state * 1103515245 + 12345) % 2147483648
+    // The low bits of this generator repeat in a short cycle, and gzip finds the cycle.
+    out += alphabet[(state >> 16) & 63]
+  }
+  return out
+}
+
+function noiseBytes(length: number, seed: number): Buffer {
+  const out = Buffer.alloc(length)
+  let state = seed + 1
+  for (let i = 0; i < length; i++) {
+    state = (state * 1103515245 + 12345) % 2147483648
+    out[i] = (state >> 16) & 0xff
+  }
+  return out
+}
