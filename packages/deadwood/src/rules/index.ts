@@ -1,6 +1,11 @@
 import { duplicateAsset } from './duplicate-asset'
+import { duplicatePackage } from './duplicate-package'
 import { iconFont } from './icon-font'
 import type { Rule } from './rule'
 
 /** All the rules of `deadwood check`. */
-export const rules: readonly Rule[] = [iconFont, duplicateAsset]
+export const rules: readonly Rule[] = [
+  iconFont,
+  duplicateAsset,
+  duplicatePackage,
+]
