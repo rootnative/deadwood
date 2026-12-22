@@ -52,6 +52,8 @@ export interface Asset {
   path: string
   bytes: number
   gzip: number
+  /** The SHA-256 of the file, in hex. `null` when the export has no file. */
+  hash: string | null
   /** The modules that export the asset. */
   modules: number[]
 }

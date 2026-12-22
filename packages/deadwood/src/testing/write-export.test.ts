@@ -96,6 +96,29 @@ describe('writeExport', () => {
     )
   })
 
+  it('writes the same bytes for two assets with the same seed', () => {
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [1, 2, 3].map((id) => ({
+            id,
+            path: `/a${id}.png`,
+            asset: {
+              path: `/assets/a${id}.png`,
+              bytes: 50,
+              seed: id < 3 ? 7 : undefined,
+            },
+          })),
+        },
+      ],
+    })
+    const bytes = (id: number) => readFileSync(join(dist, `/assets/a${id}.png`))
+
+    expect(bytes(1)).toEqual(bytes(2))
+    expect(bytes(1)).not.toEqual(bytes(3))
+  })
+
   it('writes no source map when asked', () => {
     const { files } = writeExport(dist, {
       bundles: [

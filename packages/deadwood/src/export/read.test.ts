@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, unlinkSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -151,6 +152,11 @@ describe('readExport', () => {
     expect(graph.assets.get(FONT)).toMatchObject({ bytes: 2000, modules: [4] })
     expect(graph.assets.get(FONT)?.gzip).toBeGreaterThan(1900)
     expect(graph.assets.get(IMAGE)).toMatchObject({ bytes: 300, modules: [8] })
+    expect(graph.assets.get(FONT)?.hash).toBe(
+      createHash('sha256')
+        .update(readFileSync(join(dist, FONT)))
+        .digest('hex'),
+    )
   })
 
   it('keeps the original source of a module when the source map has it', () => {
@@ -203,7 +209,11 @@ describe('readExport', () => {
     expect(graph.problems).toEqual([
       `The export has no file for the asset ${FONT}.`,
     ])
-    expect(graph.assets.get(FONT)).toMatchObject({ bytes: 0, modules: [4] })
+    expect(graph.assets.get(FONT)).toMatchObject({
+      bytes: 0,
+      hash: null,
+      modules: [4],
+    })
   })
 
   it('reports a module id that two bundles have', () => {

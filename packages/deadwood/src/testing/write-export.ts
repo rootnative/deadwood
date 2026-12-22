@@ -19,8 +19,17 @@ export interface ModuleSpec {
   padding?: number
   /** The original source in the source map. `null` leaves it out. The default is the body. */
   source?: string | null
-  /** Makes an asset module: it exports this path, and the helper writes the file. */
-  asset?: { path: string; bytes: number; form?: 'string' | 'uri' }
+  /**
+   * Makes an asset module: it exports this path, and the helper writes the
+   * file. Two assets with the same `seed` have the same bytes. The default
+   * seed is the module id.
+   */
+  asset?: {
+    path: string
+    bytes: number
+    form?: 'string' | 'uri'
+    seed?: number
+  }
 }
 
 /** One bundle file of a test export. */
@@ -93,7 +102,7 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
       if (m.asset) {
         const file = join(dist, m.asset.path)
         mkdirSync(dirname(file), { recursive: true })
-        writeFileSync(file, noiseBytes(m.asset.bytes, m.id))
+        writeFileSync(file, noiseBytes(m.asset.bytes, m.asset.seed ?? m.id))
       }
     }
     for (const id of b.roots ?? []) code += `__r(${id});\n`

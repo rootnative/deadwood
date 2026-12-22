@@ -92,6 +92,7 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 | Rule | Finds |
 | --- | --- |
 | [`icon-font`](docs/rules/icon-font.md) | An icon font where the app draws a few of the glyphs |
+| [`duplicate-asset`](docs/rules/duplicate-asset.md) | One file in the export two or more times, under other names |
 
 ## Status
 

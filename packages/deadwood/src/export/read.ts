@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -239,10 +240,16 @@ function readAsset(graph: ExportGraph, path: string): Asset {
   const file = join(graph.dist, path)
   if (!existsSync(file)) {
     graph.problems.push(`The export has no file for the asset ${path}.`)
-    return { path, bytes: 0, gzip: 0, modules: [] }
+    return { path, bytes: 0, gzip: 0, hash: null, modules: [] }
   }
   const data = readFileSync(file)
-  return { path, bytes: data.length, gzip: gzipSize(data), modules: [] }
+  return {
+    path,
+    bytes: data.length,
+    gzip: gzipSize(data),
+    hash: createHash('sha256').update(data).digest('hex'),
+    modules: [],
+  }
 }
 
 function readMap(file: string): IndexMap {

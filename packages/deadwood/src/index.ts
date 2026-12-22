@@ -23,6 +23,7 @@ export {
   type Size,
 } from './report/report'
 export { parseSize } from './report/size'
+export { duplicateAsset } from './rules/duplicate-asset'
 export { iconFont } from './rules/icon-font'
 export { rules } from './rules/index'
 export {

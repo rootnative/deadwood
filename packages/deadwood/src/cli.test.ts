@@ -7,6 +7,7 @@ import pkg from '../package.json'
 import { run } from './cli'
 import { readExport } from './export/read'
 import { buildReport, type Report } from './report/report'
+import { rules } from './rules/index'
 import { writeExport } from './testing/write-export'
 
 describe('run', () => {
@@ -93,7 +94,7 @@ describe('run check', () => {
     expect(lines[5]).toMatch(
       /^ {2}[\d.]+ KB {2}index\.html {2}HTML 0\.\d KB, 2 scripts \d\.\d KB, 1 font 5\.9 KB$/,
     )
-    expect(lines[7]).toBe('No findings from 1 rule.')
+    expect(lines[7]).toBe(`No findings from ${rules.length} rules.`)
     expect(lines[9]).toBe('Heaviest: 5 of 5')
     expect(lines[10]).toMatch(
       /^ {2}5\.9 KB {2}\d\d\.\d% {2}asset {4}Icons\.6e43\.ttf$/,
@@ -177,7 +178,7 @@ describe('run check', () => {
     const report = JSON.parse(result.stdout) as Report
 
     expect(result.code).toBe(0)
-    expect(report.rules).toEqual(['icon-font'])
+    expect(report.rules).toEqual(rules.map((rule) => rule.id))
     expect(report.findings).toEqual(buildReport(readExport(dist)).findings)
     expect(report.findings[0]).toMatchObject({
       rule: 'icon-font',
