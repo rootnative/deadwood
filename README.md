@@ -96,6 +96,7 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 | [`duplicate-package`](docs/rules/duplicate-package.md) | One package in the export two or more times |
 | [`whole-library`](docs/rules/whole-library.md) | A whole library where the app imports a few of its exports |
 | [`large-json`](docs/rules/large-json.md) | A large JSON module that the app loads at start |
+| [`large-asset`](docs/rules/large-asset.md) | A large image that the app can make smaller |
 
 ## Status
 

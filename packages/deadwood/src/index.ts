@@ -26,6 +26,7 @@ export { parseSize } from './report/size'
 export { duplicateAsset } from './rules/duplicate-asset'
 export { duplicatePackage } from './rules/duplicate-package'
 export { iconFont } from './rules/icon-font'
+export { largeAsset } from './rules/large-asset'
 export { largeJson } from './rules/large-json'
 export { rules } from './rules/index'
 export {

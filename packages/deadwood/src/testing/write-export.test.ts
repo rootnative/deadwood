@@ -119,6 +119,31 @@ describe('writeExport', () => {
     expect(bytes(1)).not.toEqual(bytes(3))
   })
 
+  it('writes the header of an asset first, and fills the rest of its bytes', () => {
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/a.png',
+              asset: {
+                path: '/assets/a.png',
+                bytes: 50,
+                header: Buffer.from('HEAD'),
+              },
+            },
+          ],
+        },
+      ],
+    })
+    const file = readFileSync(join(dist, '/assets/a.png'))
+
+    expect(file).toHaveLength(50)
+    expect(file.subarray(0, 4).toString()).toBe('HEAD')
+  })
+
   it('writes no source map when asked', () => {
     const { files } = writeExport(dist, {
       bundles: [

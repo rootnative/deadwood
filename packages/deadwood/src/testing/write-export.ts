@@ -22,13 +22,15 @@ export interface ModuleSpec {
   /**
    * Makes an asset module: it exports this path, and the helper writes the
    * file. Two assets with the same `seed` have the same bytes. The default
-   * seed is the module id.
+   * seed is the module id. `header` comes first in the file, such as the
+   * header of an image, and the noise fills the rest of `bytes`.
    */
   asset?: {
     path: string
     bytes: number
     form?: 'string' | 'uri'
     seed?: number
+    header?: Buffer
   }
 }
 
@@ -102,7 +104,12 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
       if (m.asset) {
         const file = join(dist, m.asset.path)
         mkdirSync(dirname(file), { recursive: true })
-        writeFileSync(file, noiseBytes(m.asset.bytes, m.asset.seed ?? m.id))
+        const header = m.asset.header ?? Buffer.alloc(0)
+        const rest = Math.max(0, m.asset.bytes - header.length)
+        writeFileSync(
+          file,
+          Buffer.concat([header, noiseBytes(rest, m.asset.seed ?? m.id)]),
+        )
       }
     }
     for (const id of b.roots ?? []) code += `__r(${id});\n`
