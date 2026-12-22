@@ -182,6 +182,12 @@ describe('createContext', () => {
     const graph = readApp()
 
     expect(createContext(graph).removal([6])).toEqual(removal(graph, [6]))
+    expect(createContext(graph).removal([6], [7])).toEqual(
+      removal(graph, [6], [7]),
+    )
+    expect(removal(graph, [6], [7]).modules).not.toEqual(
+      removal(graph, [6]).modules,
+    )
   })
 
   it('gives the import chain from the first file of the app', () => {

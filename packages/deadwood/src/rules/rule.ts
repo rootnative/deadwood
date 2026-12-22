@@ -65,8 +65,11 @@ export interface RuleContext {
   dependents(id: number): Module[]
   /** The modules of a package, or of the app for `null`, by id. */
   modulesOf(pkg: string | null): Module[]
-  /** What goes away when the app drops each import of the `cut` modules. */
-  removal(cut: Iterable<number>): Removal
+  /**
+   * What goes away when the app drops each import of the `cut` modules.
+   * The modules of `keep` stay, as when the fix imports them directly.
+   */
+  removal(cut: Iterable<number>, keep?: Iterable<number>): Removal
   /**
    * The import that brings the nearest of the `targets` into the export,
    * from the first file of the app. Empty when no entry reaches them.
@@ -161,7 +164,7 @@ export function createContext(graph: ExportGraph): RuleContext {
     graph,
     dependents: (id) => importers.get(id) ?? [],
     modulesOf: (pkg) => byPackage.get(pkg) ?? [],
-    removal: (cut) => removal(graph, cut),
+    removal: (cut, keep) => removal(graph, cut, keep),
     chain: (targets) => {
       const chain = chainToAny(graph, targets)
       return chain ? describeChain(graph, chain) : []

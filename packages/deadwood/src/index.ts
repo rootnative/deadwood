@@ -35,5 +35,6 @@ export {
   type RuleContext,
   type RuleFinding,
 } from './rules/rule'
+export { wholeLibrary } from './rules/whole-library'
 export { formatText, type TextOptions } from './report/text'
 export { version } from './version'

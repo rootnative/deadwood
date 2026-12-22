@@ -158,6 +158,15 @@ describe('removal', () => {
     expect(both.assets.map((a) => a.path)).toEqual([LOGO])
   })
 
+  it('keeps the modules that the fix imports directly, and what they import', () => {
+    const graph = readApp()
+    const gone = removal(graph, [8], [11])
+
+    // The app drops the icons, and imports the font loader (11) itself.
+    expect(ids(gone.modules)).toEqual([8, 9, 10])
+    expect(gone.assets.map((a) => a.path)).toEqual([FONT])
+  })
+
   it('gives nothing for a module that no root reaches', () => {
     const gone = removal(readApp(), [20])
 

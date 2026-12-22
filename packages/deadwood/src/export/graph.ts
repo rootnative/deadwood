@@ -2,14 +2,16 @@ import type { Asset, ExportGraph, Module } from './types'
 
 /**
  * The modules that the entry roots reach through their imports, async
- * imports too. The walk doesn't go into a module of `cut`.
+ * imports too. The walk doesn't go into a module of `cut`. It also starts
+ * at each module of `extra`, as if an entry imports it.
  */
 export function reachable(
   graph: ExportGraph,
   cut: ReadonlySet<number> = new Set(),
+  extra: Iterable<number> = [],
 ): Set<number> {
   const seen = new Set<number>()
-  const stack = [...graph.roots]
+  const stack = [...graph.roots, ...extra]
   for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
     if (seen.has(id) || cut.has(id)) continue
     const module = graph.modules.get(id)
@@ -35,11 +37,16 @@ export interface Removal {
 /**
  * What goes away when the app drops each import of the `cut` modules: the
  * modules that the entry roots reach now, and can't reach without them.
- * This is the base of a saving.
+ * This is the base of a saving. The modules of `keep` stay, as when the
+ * fix imports them in place of a module of `cut`.
  */
-export function removal(graph: ExportGraph, cut: Iterable<number>): Removal {
+export function removal(
+  graph: ExportGraph,
+  cut: Iterable<number>,
+  keep: Iterable<number> = [],
+): Removal {
   const before = reachable(graph)
-  const after = reachable(graph, new Set(cut))
+  const after = reachable(graph, new Set(cut), keep)
   const gone = new Set([...before].filter((id) => !after.has(id)))
 
   const modules = [...graph.modules.values()].filter((m) => gone.has(m.id))
