@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Finding } from '../rules/rule'
 import type { Item, PageWeight, Report } from './report'
 import { formatText, kb } from './text'
 
@@ -54,7 +55,34 @@ const REPORT: Report = {
       'assets/logo.png',
     ]),
   ],
+  rules: ['icon-font'],
+  findings: [],
   problems: [],
+}
+
+const ICON_FONT: Finding = {
+  rule: 'icon-font',
+  subject:
+    '/assets/node_modules/@scope/icons/fonts/Icons.6e435534bd35da5fef04168860a9b8fa.ttf',
+  size: size(581),
+  saving: size(637),
+  message: 'the app draws 26 of 7,448 glyphs',
+  chain: ['app/_layout.tsx', 'ui-kit', '@scope/icons'],
+  fix: 'Draw the 26 icons as SVG paths.',
+  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
+  data: {},
+}
+
+const WHOLE_LIBRARY: Finding = {
+  rule: 'whole-library',
+  subject: 'lodash',
+  size: size(24),
+  saving: size(21),
+  message: 'the app calls 3 of 300 functions',
+  chain: ['lodash'],
+  fix: 'Import each function from its own file.',
+  docs: 'https://example.com/whole-library',
+  data: {},
 }
 
 describe('formatText', () => {
@@ -68,6 +96,8 @@ describe('formatText', () => {
         'Pages',
         '  1,283 KB  index.html       HTML 24 KB, 5 scripts 678 KB, 1 font 581 KB',
         '    663 KB  docs/intro.html  HTML 8.7 KB, 5 scripts 654 KB',
+        '',
+        'No findings from 1 rule.',
         '',
         'Heaviest: 5 of 5',
         '  581 KB  45.7%  asset    Icons.ttf',
@@ -106,9 +136,44 @@ describe('formatText', () => {
         '',
         'Total  1,272 KB  1 bundle 682 KB, 1 asset 590 KB',
         '',
+        'No findings from 1 rule.',
+        '',
       ].join('\n'),
     )
   })
+
+  it('prints each finding with its chain, its fix and its link', () => {
+    const lines = formatText({
+      ...REPORT,
+      rules: ['icon-font', 'whole-library'],
+      findings: [ICON_FONT, WHOLE_LIBRARY],
+    }).split('\n')
+    const indent = ' '.repeat(25)
+
+    expect(lines.slice(7, 17)).toEqual([
+      '',
+      'Findings: 2',
+      '  icon-font      581 KB  Icons.ttf: the app draws 26 of 7,448 glyphs',
+      `${indent}app/_layout.tsx → ui-kit → @scope/icons`,
+      `${indent}Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.`,
+      `${indent}https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md`,
+      '  whole-library   24 KB  lodash: the app calls 3 of 300 functions',
+      `${indent}Fix: Import each function from its own file. Saves about 21 KB.`,
+      `${indent}https://example.com/whole-library`,
+      '',
+    ])
+    expect(lines[17]).toBe('Heaviest: 5 of 5')
+  })
+
+  it.each([
+    [[], 'No findings from 0 rules.'],
+    [['icon-font', 'whole-library'], 'No findings from 2 rules.'],
+  ])(
+    'gives the number of the rules %j when they find nothing',
+    (rules, line) => {
+      expect(formatText({ ...REPORT, rules }).split('\n')[8]).toBe(line)
+    },
+  )
 
   it('prints 10 pages, and the number of the others', () => {
     const pages = Array.from({ length: 12 }, (_, i) =>

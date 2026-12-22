@@ -17,8 +17,9 @@ const HELP = `deadwood ${version}
 Finds the code and assets that a React Native or Expo app ships but doesn't use.
 
 Usage:
-  deadwood check [dist]   List the heaviest packages and assets of an export.
-                          The default folder is dist.
+  deadwood check [dist]   Find what an export ships but doesn't use, and list
+                          its heaviest packages and assets. The default
+                          folder is dist.
   deadwood version        Print the version.
   deadwood help           Print this help.
 

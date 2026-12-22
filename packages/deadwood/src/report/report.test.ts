@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { readExport } from '../export/read'
+import { rules } from '../rules/index'
+import { type Rule, runRules } from '../rules/rule'
 import { type ExportSpec, writeExport } from '../testing/write-export'
 import { buildReport } from './report'
 
@@ -155,6 +157,38 @@ describe('buildReport', () => {
       fonts: { count: 1, bytes: 6000, gzip: font.gzip },
     })
     expect(page?.gzip).toBe((page?.html.gzip ?? 0) + r.bundles.gzip + font.gzip)
+  })
+
+  it('checks the export with all the rules by default', () => {
+    const { report: r } = report()
+
+    expect(r.rules).toEqual(rules.map((rule) => rule.id))
+    // The font of the icons has no glyph map, so it isn't an icon font.
+    expect(r.findings).toEqual([])
+  })
+
+  it('gives what the rules of the options find', () => {
+    const { graph } = report()
+    const custom: Rule = {
+      id: 'custom',
+      title: 'Finds React',
+      docs: 'https://example.com/custom',
+      check: () => [
+        {
+          subject: 'react',
+          size: { bytes: 10, gzip: 5 },
+          message: 'React is here',
+          chain: ['expo-router', 'react'],
+          fix: 'Drop React.',
+          saving: { bytes: 10, gzip: 5 },
+        },
+      ],
+    }
+    const r = buildReport(graph, { rules: [custom] })
+
+    expect(r.rules).toEqual(['custom'])
+    expect(r.findings).toHaveLength(1)
+    expect(r.findings).toEqual(runRules(graph, [custom]))
   })
 
   it('has no budget when the options give none', () => {

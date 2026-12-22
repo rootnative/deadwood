@@ -1,6 +1,8 @@
 import { chainToAny, describeChain } from '../export/graph'
 import { readPages } from '../export/page'
 import type { ExportGraph, Module } from '../export/types'
+import { rules as allRules } from '../rules/index'
+import { type Finding, type Rule, runRules } from '../rules/rule'
 
 export interface Size {
   bytes: number
@@ -21,6 +23,10 @@ export interface Report {
   assets: Count
   /** Each HTML page that loads a bundle, the heaviest first. */
   pages: PageWeight[]
+  /** The ids of the rules that checked the export. */
+  rules: string[]
+  /** What the rules found, the largest saving first. */
+  findings: Finding[]
   /** Each package, each asset and the code of the app, the heaviest first. */
   items: Item[]
   /** Things that the reader can't explain. */
@@ -47,6 +53,8 @@ export interface Budget {
 export interface ReportOptions {
   /** A limit in bytes after gzip for the heaviest page. */
   budget?: number
+  /** The rules that check the export. The default is all of them. */
+  rules?: readonly Rule[]
 }
 
 /** What the browser loads for one page before the app does a request of its own. */
@@ -72,7 +80,10 @@ export interface Item extends Size {
   chain: string[]
 }
 
-/** Measures an export: its size, its pages, and what it has, the heaviest first. */
+/**
+ * Measures an export: its size, its pages, what the rules find, and what it
+ * has, the heaviest first.
+ */
 export function buildReport(
   graph: ExportGraph,
   options: ReportOptions = {},
@@ -123,12 +134,15 @@ export function buildReport(
     fonts: count(page.fonts),
   }))
 
+  const rules = options.rules ?? allRules
   return {
     platform: graph.platform,
     total,
     bundles,
     assets,
     pages,
+    rules: rules.map((rule) => rule.id),
+    findings: runRules(graph, rules),
     items: items
       .map((item) => ({ ...item, share: shareOf(item.gzip, total.gzip) }))
       .sort((a, b) => b.gzip - a.gzip || (rank(a) < rank(b) ? -1 : 1)),

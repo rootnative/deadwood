@@ -1,3 +1,4 @@
+import type { Finding } from '../rules/rule'
 import type { Budget, Count, Item, Report } from './report'
 
 export interface TextOptions {
@@ -36,6 +37,8 @@ export function formatText(report: Report, options: TextOptions = {}): string {
     if (more > 0) lines.push(`  and ${more} more ${plural(more, 'page')}`)
   }
 
+  lines.push('', ...findingLines(report.findings, report.rules.length))
+
   const items = report.items.slice(0, options.top ?? 10)
   if (items.length > 0) {
     lines.push('', `Heaviest: ${items.length} of ${report.items.length}`)
@@ -56,6 +59,25 @@ export function formatText(report: Report, options: TextOptions = {}): string {
   }
   if (report.budget) lines.push('', verdict(report.budget))
   return `${lines.join('\n')}\n`
+}
+
+function findingLines(findings: Finding[], rules: number): string[] {
+  if (findings.length === 0) {
+    return [`No findings from ${grouped(rules)} ${plural(rules, 'rule')}.`]
+  }
+  const lines = [`Findings: ${grouped(findings.length)}`]
+  const width = Math.max(...findings.map((f) => f.rule.length))
+  const sizes = align(findings.map((f) => kb(f.size.gzip)))
+  findings.forEach((f, i) => {
+    const start = `  ${f.rule.padEnd(width)}  ${sizes[i]}  `
+    const indent = ' '.repeat(start.length)
+    const subject = f.subject.startsWith('/') ? fileName(f.subject) : f.subject
+    lines.push(`${start}${subject}: ${f.message}`)
+    if (f.chain.length > 1) lines.push(indent + f.chain.join(ARROW))
+    lines.push(`${indent}Fix: ${f.fix} Saves about ${kb(f.saving.gzip)}.`)
+    lines.push(indent + f.docs)
+  })
+  return lines
 }
 
 function verdict(budget: Budget): string {

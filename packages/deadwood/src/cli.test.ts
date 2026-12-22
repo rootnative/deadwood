@@ -93,13 +93,99 @@ describe('run check', () => {
     expect(lines[5]).toMatch(
       /^ {2}[\d.]+ KB {2}index\.html {2}HTML 0\.\d KB, 2 scripts \d\.\d KB, 1 font 5\.9 KB$/,
     )
-    expect(lines[7]).toBe('Heaviest: 5 of 5')
-    expect(lines[8]).toMatch(
+    expect(lines[7]).toBe('No findings from 1 rule.')
+    expect(lines[9]).toBe('Heaviest: 5 of 5')
+    expect(lines[10]).toMatch(
       /^ {2}5\.9 KB {2}\d\d\.\d% {2}asset {4}Icons\.6e43\.ttf$/,
     )
-    expect(lines[9]?.trim()).toBe('app/index.tsx → @scope/icons')
-    expect(lines[10]).toMatch(/package {2}react \(1 module\)$/)
-    expect(lines[11]?.trim()).toBe('app/index.tsx → react')
+    expect(lines[11]?.trim()).toBe('app/index.tsx → @scope/icons')
+    expect(lines[12]).toMatch(/package {2}react \(1 module\)$/)
+    expect(lines[13]?.trim()).toBe('app/index.tsx → react')
+  })
+
+  /** The same app, with a glyph map: the font is an icon font now. */
+  const writeIconApp = () => {
+    const names = [
+      'home',
+      'close',
+      ...Array.from({ length: 200 }, (_, i) => `g${i}`),
+    ]
+    const json = JSON.stringify(
+      Object.fromEntries(names.map((name, i) => [name, 0xf0000 + i])),
+    )
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/node_modules/expo-router/entry.js', deps: [2] },
+            { id: 2, path: '/app?ctx=1', deps: [3] },
+            {
+              id: 3,
+              path: '/app/index.tsx',
+              deps: [4],
+              source: `<Icon name="home" />\n<Icon name="close" />`,
+            },
+            {
+              id: 4,
+              path: '/node_modules/@scope/icons/index.js',
+              deps: [5, 6],
+            },
+            {
+              id: 5,
+              path: '/node_modules/@scope/icons/glyphs.json',
+              body: `m.exports=${json}`,
+              source: json,
+            },
+            {
+              id: 6,
+              path: '/node_modules/@scope/icons/fonts/Icons.ttf',
+              asset: { path: FONT, bytes: 60_000 },
+            },
+          ],
+          roots: [1],
+        },
+      ],
+    })
+  }
+
+  it('prints each finding, with exit code 0', () => {
+    writeIconApp()
+    const result = run(['check', dist])
+    const lines = result.stdout.split('\n')
+    const at = lines.indexOf('Findings: 1')
+
+    expect(result).toMatchObject({ code: 0, stderr: '' })
+    expect(at).toBeGreaterThan(0)
+    expect(lines.slice(at + 1, at + 5)).toEqual([
+      expect.stringMatching(
+        /^ {2}icon-font {2}\d\d KB {2}Icons\.6e43\.ttf: the app draws 2 of 202 glyphs$/,
+      ),
+      expect.stringMatching(/^ +app\/index\.tsx → @scope\/icons$/),
+      expect.stringMatching(
+        /^ +Fix: Draw the 2 icons as SVG paths\. Saves about \d\d KB\.$/,
+      ),
+      expect.stringMatching(
+        /^ +https:\/\/github\.com\/rootnative\/deadwood\/blob\/main\/docs\/rules\/icon-font\.md$/,
+      ),
+    ])
+  })
+
+  it('gives the findings in the JSON, and only the budget changes the exit code', () => {
+    writeIconApp()
+    const result = run(['check', dist, '--json', '--top', '1'])
+    const report = JSON.parse(result.stdout) as Report
+
+    expect(result.code).toBe(0)
+    expect(report.rules).toEqual(['icon-font'])
+    expect(report.findings).toEqual(buildReport(readExport(dist)).findings)
+    expect(report.findings[0]).toMatchObject({
+      rule: 'icon-font',
+      subject: FONT,
+      data: { glyphs: 202, names: ['close', 'home'] },
+    })
+    expect(run(['check', dist, '--budget', '1mb']).code).toBe(0)
+    expect(run(['check', dist, '--budget', '5kb']).code).toBe(1)
   })
 
   it('prints the report as JSON for --json', () => {

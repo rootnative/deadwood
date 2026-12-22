@@ -18,6 +18,20 @@ const REPORT: Report = {
       fonts: { count: 1, bytes: 1000, gzip: 500 },
     },
   ],
+  rules: ['icon-font'],
+  findings: [
+    {
+      rule: 'icon-font',
+      subject: '/assets/fonts/Icons.6e43.ttf',
+      size: { bytes: 1000, gzip: 500 },
+      saving: { bytes: 1200, gzip: 540 },
+      message: 'the app draws 2 of 300 glyphs',
+      chain: ['app/index.tsx', '@scope/icons'],
+      fix: 'Draw the 2 icons as SVG paths.',
+      docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
+      data: { glyphs: 300, names: ['close', 'home'], fromPackages: {} },
+    },
+  ],
   items: [
     {
       kind: 'asset',
@@ -57,10 +71,16 @@ describe('formatJson', () => {
     expect(text.endsWith('}\n')).toBe(true)
   })
 
-  it('gives only the number of items of `top`', () => {
-    const report = JSON.parse(formatJson(REPORT, { top: 1 })) as Report
+  it('gives only the number of items of `top`, and all the findings', () => {
+    const [finding] = REPORT.findings
+    if (!finding) throw new Error('no finding')
+    const findings = [finding, { ...finding, subject: '/assets/Other.ttf' }]
+    const report = JSON.parse(
+      formatJson({ ...REPORT, findings }, { top: 1 }),
+    ) as Report
 
     expect(report.items).toEqual([REPORT.items[0]])
     expect(report.pages).toEqual(REPORT.pages)
+    expect(report.findings).toEqual(findings)
   })
 })

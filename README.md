@@ -11,8 +11,9 @@ doesn't use. For each finding, it tells you:
 
 ```text
 icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
-           app/_layout.tsx → @react-native-vector-icons/material-design-icons
-           Fix: draw the 26 icons as SVG paths. Saves about 637 KB.
+                   app/_layout.tsx → @react-native-vector-icons/material-design-icons
+                   Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.
+                   https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
 ```
 
 ## How it works
@@ -40,6 +41,12 @@ Pages
   1,283 KB  index.html     HTML 24 KB, 5 scripts 678 KB, 1 font 581 KB
   1,248 KB  settings.html  HTML 11 KB, 5 scripts 656 KB, 1 font 581 KB
 
+Findings: 1
+  icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
+                     app/_layout.tsx → components/icon.tsx → @react-native-vector-icons/material-design-icons
+                     Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.
+                     https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
+
 Heaviest: 3 of 52
   581 KB  45.7%  asset    MaterialDesignIcons.ttf
                           app/_layout.tsx → components/icon.tsx → @react-native-vector-icons/material-design-icons
@@ -52,14 +59,16 @@ Heaviest: 3 of 52
   code uses.
 - **Pages** gives what a browser loads for each HTML page: the HTML, the
   scripts and the fonts.
+- **Findings** gives what the app ships but doesn't use. Each finding has
+  its import chain, the fix, the saving and a link to the page of its rule.
 - **Heaviest** lists the packages, the assets and your code by size. The
   line below an item is its import chain: it starts at the file of your
   app that brings the item into the export.
 
 | Option | What it does |
 | --- | --- |
-| `--top <number>` | Lists this number of items. The default is 10. |
-| `--json` | Prints the report as JSON for a program or an AI agent. The sizes are in bytes, and the list has all the items. |
+| `--top <number>` | Lists this number of the heaviest items. The default is 10. deadwood always prints all the findings. |
+| `--json` | Prints the report as JSON for a program or an AI agent. The sizes are in bytes, and the JSON has all the findings and all the items. |
 | `--budget <size>` | Gives exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. For an export with no HTML page, the size is the total. |
 
 Use `--budget` to stop a CI job when a page becomes too heavy:
@@ -75,14 +84,20 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The command was successful. |
-| 1 | The export is over the budget. |
+| 1 | The export is over the budget. A finding doesn't change the exit code. |
 | 2 | The command line is wrong, or the folder has no export with source maps. |
+
+## Rules
+
+| Rule | Finds |
+| --- | --- |
+| [`icon-font`](docs/rules/icon-font.md) | An icon font where the app draws a few of the glyphs |
 
 ## Status
 
 deadwood is in development, and it isn't on npm yet. `check` reads a web
-export and lists what is heavy. The rules that find what you can cut, and
-the exports for iOS and Android, come next. Watch this repository for the
+export, runs the rules and lists what is heavy. More rules, and the
+exports for iOS and Android, come next. Watch this repository for the
 first release.
 
 To try it now, build it from the source:
@@ -97,8 +112,10 @@ node packages/deadwood/dist/bin.js check <path to your dist folder>
 
 ## Contributing
 
-Each check is a rule in one file, with a small test fixture. A guide to
-write a rule comes with the rule API.
+Each check is a rule: one file in `packages/deadwood/src/rules/`, its tests
+next to it, and its page in `docs/rules/`. The tests make a small export
+in memory, so you don't need an app to test a rule. A guide to write a rule
+comes later.
 
 ## License
 

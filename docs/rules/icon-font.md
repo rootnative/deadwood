@@ -9,7 +9,8 @@ the other 7,422 for nothing.
 ```text
 icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
                    app/_layout.tsx → @react-native-vector-icons/material-design-icons
-                   Fix: draw the 26 icons as SVG paths. Saves about 637 KB.
+                   Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.
+                   https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
 ```
 
 deadwood reports an icon font when all of these are true:
