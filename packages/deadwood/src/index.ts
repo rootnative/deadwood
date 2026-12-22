@@ -28,6 +28,7 @@ export { duplicatePackage } from './rules/duplicate-package'
 export { iconFont } from './rules/icon-font'
 export { largeAsset } from './rules/large-asset'
 export { largeJson } from './rules/large-json'
+export { localeData } from './rules/locale-data'
 export { rules } from './rules/index'
 export {
   createContext,
