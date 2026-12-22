@@ -47,7 +47,7 @@ describe('rules', () => {
       expect(rule.docs).toBe(
         `https://github.com/rootnative/deadwood/blob/main/docs/rules/${id}.md`,
       )
-      expect(page.split('\n').slice(0, 3)).toEqual([
+      expect(page.split(/\r?\n/).slice(0, 3)).toEqual([
         `# ${id}`,
         '',
         `${rule.title}.`,
