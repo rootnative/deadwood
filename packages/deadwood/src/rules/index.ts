@@ -4,6 +4,7 @@ import { iconFont } from './icon-font'
 import { largeAsset } from './large-asset'
 import { largeJson } from './large-json'
 import { localeData } from './locale-data'
+import { polyfill } from './polyfill'
 import type { Rule } from './rule'
 import { wholeLibrary } from './whole-library'
 
@@ -16,4 +17,5 @@ export const rules: readonly Rule[] = [
   largeJson,
   largeAsset,
   localeData,
+  polyfill,
 ]

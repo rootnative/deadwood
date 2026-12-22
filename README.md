@@ -98,6 +98,7 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 | [`large-json`](docs/rules/large-json.md) | A large JSON module that the app loads at start |
 | [`large-asset`](docs/rules/large-asset.md) | A large image that the app can make smaller |
 | [`locale-data`](docs/rules/locale-data.md) | The locales of a library that the app doesn’t use |
+| [`polyfill`](docs/rules/polyfill.md) | A polyfill of a feature that the platform has |
 
 ## Status
 

@@ -29,6 +29,7 @@ export { iconFont } from './rules/icon-font'
 export { largeAsset } from './rules/large-asset'
 export { largeJson } from './rules/large-json'
 export { localeData } from './rules/locale-data'
+export { POLYFILLS, polyfill, type Polyfill } from './rules/polyfill'
 export { rules } from './rules/index'
 export {
   createContext,
