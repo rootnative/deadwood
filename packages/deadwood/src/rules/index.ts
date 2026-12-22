@@ -1,6 +1,7 @@
 import { duplicateAsset } from './duplicate-asset'
 import { duplicatePackage } from './duplicate-package'
 import { iconFont } from './icon-font'
+import { largeJson } from './large-json'
 import type { Rule } from './rule'
 import { wholeLibrary } from './whole-library'
 
@@ -10,4 +11,5 @@ export const rules: readonly Rule[] = [
   duplicateAsset,
   duplicatePackage,
   wholeLibrary,
+  largeJson,
 ]
