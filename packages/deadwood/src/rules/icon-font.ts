@@ -73,6 +73,7 @@ export const iconFont: Rule = {
                 ? 'Draw the icon as an SVG path.'
                 : `Draw the ${grouped(names.size)} icons as SVG paths.`,
             saving,
+            removes: gone,
             data: {
               glyphs: glyphs.size,
               names: [...names].sort(),

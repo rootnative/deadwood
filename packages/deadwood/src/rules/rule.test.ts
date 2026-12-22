@@ -102,13 +102,13 @@ describe('runRules', () => {
   it('gives the largest saving first, then the order of rule and subject', () => {
     const findings = runRules(readApp(), [
       rule('b-rule', [finding('zeta', 10), finding('alpha', 10)]),
-      rule('a-rule', [finding('zeta', 10), finding('small', 5)]),
+      rule('a-rule', [finding('omega', 10), finding('small', 5)]),
       rule('c-rule', [finding('large', 90)]),
     ])
 
     expect(findings.map((f) => `${f.rule} ${f.subject}`)).toEqual([
       'c-rule large',
-      'a-rule zeta',
+      'a-rule omega',
       'b-rule alpha',
       'b-rule zeta',
       'a-rule small',
@@ -190,5 +190,86 @@ describe('createContext', () => {
     expect(context.chain([7])).toEqual(['app/_layout.tsx', 'icons'])
     expect(context.chain([5, 6])).toEqual(['app/_layout.tsx', 'ui-kit'])
     expect(context.chain([9])).toEqual([])
+  })
+})
+
+describe('runRules with two findings of one subject', () => {
+  const shown = (graph: ExportGraph, rules: Rule[]) =>
+    runRules(graph, rules).map((f) => `${f.rule} ${f.subject}`)
+
+  it('shows only the larger of two findings with the same subject', () => {
+    const graph = readApp()
+
+    expect(
+      shown(graph, [
+        rule('a', [finding('react', 10)]),
+        rule('b', [finding('react', 20)]),
+      ]),
+    ).toEqual(['b react'])
+  })
+
+  it('drops a finding whose asset or module the larger fix removes', () => {
+    const graph = readApp()
+    const removes = removal(graph, [6])
+
+    expect(
+      shown(graph, [
+        rule('big', [{ ...finding('icon-set', 90), removes }]),
+        rule('asset', [finding(FONT, 50)]),
+        rule('module', [finding('/node_modules/icons/glyphs.json', 30)]),
+        rule('other', [finding('react', 10)]),
+      ]),
+    ).toEqual(['big icon-set', 'other react'])
+  })
+
+  it('drops a finding of a package that the larger fix removes in full', () => {
+    const graph = readApp()
+    const removes = removal(graph, [5])
+
+    expect(
+      shown(graph, [
+        rule('big', [
+          { ...finding('/node_modules/ui-kit/index.js', 90), removes },
+        ]),
+        rule('package', [finding('ui-kit', 40)]),
+      ]),
+    ).toEqual(['big /node_modules/ui-kit/index.js'])
+  })
+
+  it('keeps a finding of a package that the larger fix removes in part', () => {
+    const graph = readApp()
+    // Only the glyph map of the icons goes.
+    const removes = removal(graph, [7])
+
+    expect(
+      shown(graph, [
+        rule('big', [
+          { ...finding('/node_modules/icons/glyphs.json', 90), removes },
+        ]),
+        rule('package', [finding('icons', 40)]),
+      ]),
+    ).toEqual(['big /node_modules/icons/glyphs.json', 'package icons'])
+  })
+
+  it('shows both when the finding that removes has the smaller saving', () => {
+    const graph = readApp()
+    const removes = removal(graph, [6])
+
+    expect(
+      shown(graph, [
+        rule('small', [{ ...finding('icon-set', 20), removes }]),
+        rule('asset', [finding(FONT, 50)]),
+      ]),
+    ).toEqual([`asset ${FONT}`, 'small icon-set'])
+  })
+
+  it('gives no `removes` in a finding', () => {
+    const graph = readApp()
+    const removes = removal(graph, [6])
+    const [found] = runRules(graph, [
+      rule('a', [{ ...finding('react', 10), removes }]),
+    ])
+
+    expect(found).not.toHaveProperty('removes')
   })
 })

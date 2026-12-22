@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { readExport } from '../export/read'
-import { writeExport } from '../testing/write-export'
+import { noise, writeExport } from '../testing/write-export'
 import { rules } from './index'
 import { runRules } from './rule'
 
@@ -88,5 +88,47 @@ describe('rules', () => {
     })
 
     expect(runRules(readExport(dist), rules)).toEqual([])
+  })
+
+  it('gives one finding for an icon font, its glyph map and its font file', () => {
+    const names = [
+      'home',
+      ...Array.from({ length: 3000 }, (_, i) => noise(12, i)),
+    ]
+    const json = JSON.stringify(
+      Object.fromEntries(names.map((name, i) => [name, 0xf0000 + i])),
+    )
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/app/_layout.tsx',
+              deps: [2],
+              source: '<Icon name="home" />',
+            },
+            { id: 2, path: '/node_modules/icons/index.js', deps: [3, 4] },
+            {
+              id: 3,
+              path: '/node_modules/icons/glyphmaps/Icons.json',
+              body: `m.exports=${json}`,
+              source: json,
+            },
+            {
+              id: 4,
+              path: '/node_modules/icons/fonts/Icons.ttf',
+              asset: { path: '/assets/Icons.ttf', bytes: 150_000 },
+            },
+          ],
+          roots: [1],
+        },
+      ],
+    })
+
+    expect(
+      runRules(readExport(dist), rules).map((f) => `${f.rule} ${f.subject}`),
+    ).toEqual(['icon-font /assets/Icons.ttf'])
   })
 })
