@@ -1,9 +1,10 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { writeExport } from './write-export'
+import { noise, noiseBytes, writeExport } from './write-export'
 
 let dist: string
 beforeEach(() => {
@@ -102,5 +103,26 @@ describe('writeExport', () => {
       ],
     })
     expect(existsSync(join(dist, `${files.entry}.map`))).toBe(false)
+  })
+})
+
+describe('noise', () => {
+  const LENGTH = 200_000
+
+  it('gives bytes that gzip does not make smaller', () => {
+    expect(gzipSync(noiseBytes(LENGTH, 1)).length).toBeGreaterThan(LENGTH)
+  })
+
+  it('gives characters that gzip makes smaller only by the size of the alphabet', () => {
+    const text = noise(LENGTH, 1)
+
+    expect(text).toMatch(/^[A-Za-z0-9+/]+$/)
+    // 64 letters hold 6 of the 8 bits of a byte.
+    expect(gzipSync(text).length).toBeGreaterThan(LENGTH * 0.75)
+  })
+
+  it('gives the same output for the same seed, and other output for another seed', () => {
+    expect(noiseBytes(100, 1)).toEqual(noiseBytes(100, 1))
+    expect(noiseBytes(100, 1)).not.toEqual(noiseBytes(100, 2))
   })
 })

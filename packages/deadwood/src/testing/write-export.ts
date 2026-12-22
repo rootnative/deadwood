@@ -192,26 +192,25 @@ function writeJson(file: string, value: unknown) {
   writeFileSync(file, JSON.stringify(value))
 }
 
+const ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
 /** Characters from a fixed generator, so the same spec gives the same bytes. */
-function noise(length: number, seed: number): string {
-  const alphabet =
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-  let state = seed + 1
+export function noise(length: number, seed: number): string {
   let out = ''
-  for (let i = 0; i < length; i++) {
-    state = (state * 1103515245 + 12345) % 2147483648
-    // The low bits of this generator repeat in a short cycle, and gzip finds the cycle.
-    out += alphabet[(state >> 16) & 63]
-  }
+  for (const byte of noiseBytes(length, seed)) out += ALPHABET[byte >> 2]
   return out
 }
 
-function noiseBytes(length: number, seed: number): Buffer {
+/** Bytes from a fixed generator that gzip can't make smaller. */
+export function noiseBytes(length: number, seed: number): Buffer {
   const out = Buffer.alloc(length)
   let state = seed + 1
   for (let i = 0; i < length; i++) {
-    state = (state * 1103515245 + 12345) % 2147483648
-    out[i] = (state >> 16) & 0xff
+    // A plain `*` goes past 2^53 and loses the low bits, and then the output repeats.
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    // The low bits of this generator repeat in short cycles: only the top byte is safe.
+    out[i] = state >>> 24
   }
   return out
 }
