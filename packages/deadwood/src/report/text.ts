@@ -97,7 +97,7 @@ export function kb(bytes: number): string {
 const percent = (share: number) => `${(share * 100).toFixed(1)}%`
 
 // Not `toLocaleString`: the output must not change with the locale of the system.
-function grouped(value: number): string {
+export function grouped(value: number): string {
   return Math.round(value)
     .toString()
     .replace(/\B(?=(\d{3})+$)/g, ',')

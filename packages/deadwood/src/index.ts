@@ -23,5 +23,15 @@ export {
   type Size,
 } from './report/report'
 export { parseSize } from './report/size'
+export { iconFont } from './rules/icon-font'
+export { rules } from './rules/index'
+export {
+  createContext,
+  runRules,
+  type Finding,
+  type Rule,
+  type RuleContext,
+  type RuleFinding,
+} from './rules/rule'
 export { formatText, type TextOptions } from './report/text'
 export { version } from './version'
