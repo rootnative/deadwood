@@ -16,6 +16,9 @@ icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
                    https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
 ```
 
+The saving can be larger than the finding. Here, the fix removes the font,
+and also the glyph map and the code that only the icon set uses.
+
 ## How it works
 
 deadwood reads the output of `expo export --source-maps`: the bundles, their
