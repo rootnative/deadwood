@@ -1,11 +1,21 @@
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DeadwoodError } from '../errors'
-import { type ExportSpec, writeExport } from '../testing/write-export'
+import {
+  type ExportSpec,
+  type ModuleSpec,
+  writeExport,
+} from '../testing/write-export'
 import { readExport } from './read'
 
 let dist: string
@@ -241,6 +251,107 @@ describe('readExport', () => {
     expect(graph.modules.get(1)?.assets).toEqual([])
     expect([...graph.assets.keys()]).toEqual(['/assets/images/logo.d1ea.png'])
     expect(graph.problems).toEqual([])
+  })
+
+  describe.each(['ios', 'android'])('assets on %s', (platform) => {
+    const LOGO = '/assets/assets/a/logo.png'
+    const COPY = '/assets/assets/b/logo.png'
+    const logo = (path: string) => ({
+      path,
+      bytes: 100,
+      seed: 1,
+      scales: [{ bytes: 200 }, { bytes: 300 }],
+    })
+    const write = (modules: ModuleSpec[]) =>
+      writeExport(dist, { platform, bundles: [{ name: 'index', modules }] })
+
+    it('gives an asset the path of its source and the bytes of all its scales', () => {
+      write([{ id: 1, path: '/assets/a/logo.png', asset: logo(LOGO) }])
+      const graph = readExport(dist, platform)
+      const asset = graph.assets.get(LOGO)
+
+      expect(graph.problems).toEqual([])
+      expect([...graph.assets.keys()]).toEqual([LOGO])
+      expect(graph.modules.get(1)?.assets).toEqual([LOGO])
+      expect(asset).toMatchObject({ bytes: 600, modules: [1] })
+      expect(asset?.files).toHaveLength(3)
+      for (const file of asset?.files ?? []) {
+        expect(file).toMatch(/^\/assets\/[0-9a-f]{32}$/)
+      }
+    })
+
+    it('gives two assets with one hash for two copies that share their files', () => {
+      write([
+        { id: 1, path: '/assets/a/logo.png', asset: logo(LOGO) },
+        { id: 2, path: '/assets/b/logo.png', asset: logo(COPY) },
+      ])
+      const { assets } = readExport(dist, platform)
+
+      expect([...assets.keys()]).toEqual([LOGO, COPY])
+      expect(assets.get(COPY)?.files).toEqual(assets.get(LOGO)?.files)
+      expect(assets.get(COPY)?.hash).toBe(assets.get(LOGO)?.hash)
+      expect(assets.get(LOGO)?.hash).not.toBeNull()
+    })
+
+    it('reports an asset when the file of one scale is missing', () => {
+      write([{ id: 1, path: '/assets/a/logo.png', asset: logo(LOGO) }])
+      const files = readExport(dist, platform).assets.get(LOGO)?.files ?? []
+      unlinkSync(join(dist, files[1] ?? ''))
+      const graph = readExport(dist, platform)
+
+      expect(graph.problems).toEqual([
+        `The export has no file for the asset ${LOGO}.`,
+      ])
+      expect(graph.assets.get(LOGO)).toMatchObject({
+        files: [files[0], files[2]],
+        bytes: 400,
+        hash: null,
+      })
+    })
+
+    it('reads the call of an export that is not minified', () => {
+      const { files } = write([
+        { id: 1, path: '/assets/a/logo.png', asset: logo(LOGO) },
+      ])
+      const file = join(dist, files.index ?? '')
+      const code = readFileSync(file, 'utf8')
+      const spaced = code
+        .replace('__packager_asset:!0', '"__packager_asset": true')
+        .replace(
+          /\b(httpServerLocation|scales|hash|name|type|fileHashes):/g,
+          ' "$1": ',
+        )
+      expect(spaced).toContain(' "fileHashes": [')
+      writeFileSync(file, spaced)
+
+      expect(readExport(dist, platform).assets.get(LOGO)?.bytes).toBe(600)
+    })
+
+    it('reports a call that it cannot read', () => {
+      write([
+        {
+          id: 1,
+          path: '/assets/a/logo.png',
+          body: 'm.exports=r(d[0]).registerAsset({__packager_asset:!0,name:"logo"})',
+        },
+      ])
+      const graph = readExport(dist, platform)
+
+      expect(graph.assets.size).toBe(0)
+      expect(graph.problems).toEqual([
+        "Can't read the asset of module 1 (/assets/a/logo.png).",
+      ])
+    })
+
+    it('skips a path in a string of app code', () => {
+      write([
+        { id: 1, path: '/app/a.ts', body: 'm.exports="/assets/logo.png"' },
+      ])
+      const graph = readExport(dist, platform)
+
+      expect(graph.assets.size).toBe(0)
+      expect(graph.problems).toEqual([])
+    })
   })
 
   it('reports a module id that two bundles have', () => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 
 /** One module of a test export. */
 export interface ModuleSpec {
@@ -24,6 +24,10 @@ export interface ModuleSpec {
    * file. Two assets with the same `seed` have the same bytes. The default
    * seed is the module id. `header` comes first in the file, such as the
    * header of an image, and the noise fills the rest of `bytes`.
+   *
+   * An export for iOS or Android gets the native form: a `registerAsset()`
+   * call, and files with only a hash as their name. There, `path` has no
+   * hash, and `scales` adds the files of an image after the first one.
    */
   asset?: {
     path: string
@@ -31,6 +35,7 @@ export interface ModuleSpec {
     form?: 'string' | 'uri'
     seed?: number
     header?: Buffer
+    scales?: { bytes: number; header?: Buffer }[]
   }
 }
 
@@ -50,7 +55,7 @@ export interface BundleSpec {
 export interface ExportSpec {
   platform?: string
   bundles: BundleSpec[]
-  /** Each HTML page (`index.html`, `docs/intro.html`), with the names of the bundles that it loads. The default is `index.html` with all of them. */
+  /** Each HTML page (`index.html`, `docs/intro.html`), with the names of the bundles that it loads. The default is `index.html` with all of them on the web, and no page on iOS and Android. */
   pages?: Record<string, string[]>
 }
 
@@ -61,9 +66,9 @@ export interface WrittenExport {
 }
 
 /**
- * Writes a small export in the format of `expo export --source-maps` for the
- * web: Metro bundles with an index source map each, the asset files, and the
- * HTML pages. The tests of the reader and of each rule use it, so a test
+ * Writes a small export in the format of `expo export --source-maps` for one
+ * platform: Metro bundles with an index source map each, the asset files, and
+ * the HTML pages of the web. The tests of the reader and of each rule use it, so a test
  * needs no app and no build.
  */
 export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
@@ -95,21 +100,17 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     }
     for (const s of b.scripts ?? []) add(s.path, s.code, `${s.code}\n`)
     for (const m of b.modules ?? []) {
-      const body = bodyOf(m)
+      const assetFiles = assetFilesOf(m, platform)
+      const body = bodyOf(m, platform, Object.keys(assetFiles))
       add(
         m.path,
         m.source === undefined ? body : m.source,
         moduleText(m, body, fileOf),
       )
-      if (m.asset) {
-        const file = join(dist, m.asset.path)
+      for (const [path, data] of Object.entries(assetFiles)) {
+        const file = join(dist, path)
         mkdirSync(dirname(file), { recursive: true })
-        const header = m.asset.header ?? Buffer.alloc(0)
-        const rest = Math.max(0, m.asset.bytes - header.length)
-        writeFileSync(
-          file,
-          Buffer.concat([header, noiseBytes(rest, m.asset.seed ?? m.id)]),
-        )
+        writeFileSync(file, data)
       }
     }
     for (const id of b.roots ?? []) code += `__r(${id});\n`
@@ -130,7 +131,11 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     }
   }
 
-  const pages = spec.pages ?? { 'index.html': spec.bundles.map((b) => b.name) }
+  const pages =
+    spec.pages ??
+    (platform === 'web'
+      ? { 'index.html': spec.bundles.map((b) => b.name) }
+      : {})
   for (const [page, names] of Object.entries(pages)) {
     const scripts = names
       .map((n) => `<script src="${fileOf(n)}" defer></script>`)
@@ -169,9 +174,41 @@ function positionAfter(code: string) {
   }
 }
 
-function bodyOf(m: ModuleSpec): string {
+/** The data of each file of the asset, by its path in the export. */
+function assetFilesOf(m: ModuleSpec, platform: string): Record<string, Buffer> {
+  if (!m.asset) return {}
+  const { path, seed = m.id, scales = [] } = m.asset
+  const data = [m.asset, ...scales].map(({ bytes, header }, i) => {
+    const start = header ?? Buffer.alloc(0)
+    const rest = Math.max(0, bytes - start.length)
+    return Buffer.concat([start, noiseBytes(rest, seed + i * 1000)])
+  })
+  if (platform === 'web') return { [path]: data[0] as Buffer }
+  return Object.fromEntries(data.map((d) => [`/assets/${md5(d)}`, d]))
+}
+
+function registerAsset(path: string, files: string[]): string {
+  const { dir, name, ext } = posix.parse(path)
+  const hashes = files.map((file) => posix.basename(file))
+  const fields = [
+    '__packager_asset:!0',
+    `httpServerLocation:"${dir}"`,
+    'width:1',
+    'height:1',
+    `scales:${JSON.stringify(files.map((_, i) => i + 1))}`,
+    `hash:"${md5(hashes.join(''))}"`,
+    `name:"${name}"`,
+    `type:"${ext.slice(1)}"`,
+    `fileHashes:${JSON.stringify(hashes)}`,
+  ]
+  return `m.exports=r(d[0]).registerAsset({${fields.join(',')}})`
+}
+
+function bodyOf(m: ModuleSpec, platform: string, assetFiles: string[]): string {
   let body = m.body
-  if (body === undefined && m.asset) {
+  if (body === undefined && m.asset && platform !== 'web') {
+    body = registerAsset(m.asset.path, assetFiles)
+  } else if (body === undefined && m.asset) {
     body =
       m.asset.form === 'uri'
         ? `"use strict";m.exports={uri:"${m.asset.path}",width:1,height:1,toString(){return this.uri}}`
@@ -202,7 +239,8 @@ function moduleText(
   return `__d(function(g,r,i,a,m,e,d){${body}},${m.id},${deps});\n`
 }
 
-const md5 = (text: string) => createHash('md5').update(text).digest('hex')
+const md5 = (data: string | Buffer) =>
+  createHash('md5').update(data).digest('hex')
 
 function writeJson(file: string, value: unknown) {
   writeFileSync(file, JSON.stringify(value))

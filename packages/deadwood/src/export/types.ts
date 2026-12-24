@@ -5,7 +5,7 @@ export interface ExportGraph {
   platform: string
   bundles: Bundle[]
   modules: Map<number, Module>
-  /** Each asset that a module uses, by its path in the export (`/assets/…`). */
+  /** Each asset that a module uses, by its `path`. */
   assets: Map<string, Asset>
   /** The modules that the entry bundle runs (`__r(id)`). */
   roots: number[]
@@ -44,15 +44,26 @@ export interface Module {
   source: string | null
   /** The module as it is in the bundle. */
   code: string
-  /** The assets that the module exports, by their path in the export. */
+  /** The assets that the module exports, by their `path`. */
   assets: string[]
 }
 
 export interface Asset {
+  /**
+   * On the web, the path of the file in the export. On iOS and Android, a file
+   * of the export has only a hash as its name, so this is the path that Metro
+   * gives the source: `/assets/images/logo.png`.
+   */
   path: string
+  /**
+   * The files in the export, by their path. An image on iOS and Android has
+   * one for each scale.
+   */
+  files: string[]
+  /** The size of all the files. */
   bytes: number
   gzip: number
-  /** The SHA-256 of the file, in hex. `null` when the export has no file. */
+  /** The SHA-256 of the files, in hex. `null` when the export has not all of them. */
   hash: string | null
   /** The modules that export the asset. */
   modules: number[]

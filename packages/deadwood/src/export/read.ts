@@ -20,6 +20,10 @@ const MODULE_END = /\},(\d+),(\[[\d,null]*\]|\{[^;]*?\})\);/g
 // What a bundle can have after a module: entry calls and comments.
 const AFTER_MODULE = /^(?:\s|__r\(\d+\);?|\/\/#[^\n]*)*$/
 const ASSET_PATH = /"(\/assets\/[^"?]+)"/g
+// How an asset module of iOS and Android exports its asset. The keys have
+// quotes when the export isn't minified.
+const REGISTER_ASSET =
+  /\bregisterAsset\(\s*(\{\s*"?__packager_asset\b[\s\S]*?\})\s*\)/
 
 const gzipSize = (data: Buffer) => gzipSync(data, { level: 6 }).length
 
@@ -152,7 +156,7 @@ function readBundle(
       asyncDeps: deps?.asyncDeps ?? [],
       source: start.source,
       code: moduleCode,
-      assets: assetPaths(graph.dist, moduleCode),
+      assets: [],
     }
     const twin = graph.modules.get(id)
     if (twin)
@@ -221,39 +225,94 @@ function findMissingDependencies(graph: ExportGraph) {
   }
 }
 
-function assetPaths(dist: string, code: string): string[] {
-  const paths = new Set([...code.matchAll(ASSET_PATH)].map((m) => m[1] ?? ''))
-  // App code can hold a plain string that names a folder, such as "/assets/images".
-  return [...paths].filter((path) => !isFolder(join(dist, path)))
-}
+type AssetFiles = Pick<Asset, 'path' | 'files'>
 
 function readAssets(graph: ExportGraph) {
+  const assetsOf = graph.platform === 'web' ? webAssets : nativeAssets
   for (const m of graph.modules.values()) {
-    for (const path of m.assets) {
+    for (const { path, files } of assetsOf(graph, m)) {
       let asset = graph.assets.get(path)
       if (!asset) {
-        asset = readAsset(graph, path)
+        asset = readAsset(graph, path, files)
         graph.assets.set(path, asset)
       }
       asset.modules.push(m.id)
+      m.assets.push(path)
     }
   }
 }
 
-function readAsset(graph: ExportGraph, path: string): Asset {
-  const file = join(graph.dist, path)
-  if (!existsSync(file)) {
-    graph.problems.push(`The export has no file for the asset ${path}.`)
-    return { path, bytes: 0, gzip: 0, hash: null, modules: [] }
+function webAssets(graph: ExportGraph, m: Module): AssetFiles[] {
+  const paths = new Set([...m.code.matchAll(ASSET_PATH)].map((a) => a[1] ?? ''))
+  return (
+    [...paths]
+      // App code can hold a plain string that names a folder, such as "/assets/images".
+      .filter((path) => !isFolder(join(graph.dist, path)))
+      .map((path) => ({ path, files: [path] }))
+  )
+}
+
+function nativeAssets(graph: ExportGraph, m: Module): AssetFiles[] {
+  const call = REGISTER_ASSET.exec(m.code)?.[1]
+  if (call === undefined) return []
+  const folder = field(call, 'httpServerLocation')
+  const name = field(call, 'name')
+  const type = field(call, 'type')
+  const hashes = field(call, 'fileHashes')
+  if (
+    typeof folder !== 'string' ||
+    typeof name !== 'string' ||
+    typeof type !== 'string' ||
+    !Array.isArray(hashes) ||
+    hashes.length === 0
+  ) {
+    graph.problems.push(`Can't read the asset of module ${m.id} (${m.path}).`)
+    return []
   }
-  const data = readFileSync(file)
-  return {
+  return [
+    {
+      path: `${folder}/${name}.${type}`,
+      files: hashes.map((hash) => `/assets/${hash}`),
+    },
+  ]
+}
+
+/** The value of a key in an object literal: a string, or an array with no arrays in it. */
+function field(object: string, key: string): unknown {
+  const value = new RegExp(
+    `[{,]\\s*"?${key}"?\\s*:\\s*("(?:[^"\\\\]|\\\\.)*"|\\[[^\\]]*\\])`,
+  ).exec(object)?.[1]
+  if (value === undefined) return undefined
+  try {
+    return JSON.parse(value)
+  } catch {
+    return undefined
+  }
+}
+
+function readAsset(graph: ExportGraph, path: string, files: string[]): Asset {
+  const found = files.filter((file) => existsSync(join(graph.dist, file)))
+  const complete = found.length === files.length
+  if (!complete) {
+    graph.problems.push(`The export has no file for the asset ${path}.`)
+  }
+  const asset: Asset = {
     path,
-    bytes: data.length,
-    gzip: gzipSize(data),
-    hash: createHash('sha256').update(data).digest('hex'),
+    files: found,
+    bytes: 0,
+    gzip: 0,
+    hash: null,
     modules: [],
   }
+  const hash = createHash('sha256')
+  for (const file of found) {
+    const data = readFileSync(join(graph.dist, file))
+    asset.bytes += data.length
+    asset.gzip += gzipSize(data)
+    hash.update(data)
+  }
+  if (complete) asset.hash = hash.digest('hex')
+  return asset
 }
 
 function readMap(file: string): IndexMap {

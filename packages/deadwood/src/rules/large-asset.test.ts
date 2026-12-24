@@ -128,6 +128,38 @@ describe('large-asset', () => {
     expect(check(readApp(Buffer.from('not an image'), 200 * KB))).toEqual([])
   })
 
+  it('adds the saving of each scale on iOS, and names the largest one', () => {
+    const NATIVE = '/assets/images/photo.jpg'
+    writeExport(dist, {
+      platform: 'ios',
+      bundles: [
+        {
+          name: 'index',
+          modules: [
+            {
+              id: 1,
+              path: '/images/photo.jpg',
+              asset: {
+                path: NATIVE,
+                bytes: 100 * KB,
+                header: jpeg(2000, 1000),
+                scales: [{ bytes: 400 * KB, header: jpeg(6000, 3000) }],
+              },
+            },
+          ],
+          roots: [1],
+        },
+      ],
+    })
+    const [found] = check(readExport(dist, 'ios'))
+
+    expect(found?.subject).toBe(NATIVE)
+    expect(found?.size.bytes).toBe(500 * KB)
+    expect(found?.message).toBe('an image of 6,000 × 3,000 px')
+    // Only the largest scale has more pixels than a screen shows.
+    expect(found?.saving.bytes).toBe(300 * KB)
+  })
+
   it('finds nothing for a font', () => {
     const graph = readApp(
       Buffer.from([0, 1, 0, 0]),

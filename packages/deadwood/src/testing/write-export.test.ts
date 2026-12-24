@@ -144,6 +144,40 @@ describe('writeExport', () => {
     expect(file.subarray(0, 4).toString()).toBe('HEAD')
   })
 
+  it('writes the native form of an asset, and no page, for iOS', () => {
+    const { files } = writeExport(dist, {
+      platform: 'ios',
+      bundles: [
+        {
+          name: 'index',
+          modules: [
+            {
+              id: 1,
+              path: '/images/a.png',
+              asset: {
+                path: '/assets/images/a.png',
+                bytes: 10,
+                scales: [{ bytes: 20 }],
+              },
+            },
+          ],
+        },
+      ],
+    })
+    const code = readFileSync(join(dist, files.index ?? ''), 'utf8')
+    const hashes = /fileHashes:(\[[^\]]*\])/.exec(code)?.[1] ?? '[]'
+
+    expect(code).toContain('httpServerLocation:"/assets/images"')
+    expect(code).toContain('scales:[1,2],')
+    expect(code).toContain('name:"a",type:"png"')
+    expect(
+      (JSON.parse(hashes) as string[]).map(
+        (hash) => readFileSync(join(dist, 'assets', hash)).length,
+      ),
+    ).toEqual([10, 20])
+    expect(existsSync(join(dist, 'index.html'))).toBe(false)
+  })
+
   it('writes no source map when asked', () => {
     const { files } = writeExport(dist, {
       bundles: [
