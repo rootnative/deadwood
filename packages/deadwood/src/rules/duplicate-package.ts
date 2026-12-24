@@ -61,6 +61,7 @@ export const duplicatePackage: Rule = {
       const chains = copies.map((copy) =>
         context.chain(copy.modules.map((m) => m.id)),
       )
+      const sameCode = others.every((copy) => isPartOf(copy, kept))
       const labels = copies.map((copy) => copy.version ?? copy.folder)
       findings.push({
         subject: pkg,
@@ -68,12 +69,15 @@ export const duplicatePackage: Rule = {
           bytes: copies.reduce((sum, copy) => sum + copy.bytes, 0),
           gzip: copies.reduce((sum, copy) => sum + copy.gzip, 0),
         },
-        message: `the export has ${copies.length} copies, ${listOf(labels)}`,
+        message: `the export has ${copies.length} copies${sameCode ? ' of the same code' : ''}, ${listOf(labels)}`,
         chain: chains[1] ?? [],
-        fix: `Use one version of ${pkg}: align the versions of the packages that need it, or set an override.`,
+        fix: sameCode
+          ? `Install ${pkg} one time: set an override, or dedupe the lockfile.`
+          : `Use one version of ${pkg}: align the versions of the packages that need it, or set an override.`,
         saving: { bytes: gone.bytes, gzip: gone.gzip },
         removes: gone,
         data: {
+          sameCode,
           copies: copies.map((copy, i) => ({
             folder: copy.folder,
             version: copy.version,
@@ -88,6 +92,20 @@ export const duplicatePackage: Rule = {
     return findings
   },
 }
+
+/** Whether the other copy has each file of this copy, with the same source. */
+function isPartOf(copy: Copy, other: Copy): boolean {
+  const sources = new Map(
+    other.modules.map((m) => [fileIn(other, m), m.source] as const),
+  )
+  return copy.modules.every(
+    (m) => m.source !== null && sources.get(fileIn(copy, m)) === m.source,
+  )
+}
+
+/** The path of a module in its copy, such as `/lib/index.js`. */
+const fileIn = (copy: Copy, module: Module) =>
+  module.path.replaceAll('\\', '/').split(copy.folder).at(-1)
 
 /** The install folder of a module: its path up to the last package name. */
 function folderOf(path: string): string | null {

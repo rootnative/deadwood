@@ -71,6 +71,7 @@ describe('duplicate-package', () => {
         fix: 'Use one version of b: align the versions of the packages that need it, or set an override.',
         docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md',
         data: {
+          sameCode: false,
           copies: [
             {
               folder: 'node_modules/b',
@@ -90,6 +91,109 @@ describe('duplicate-package', () => {
         },
       },
     ])
+  })
+
+  describe('copies with the same code', () => {
+    type Files = Record<string, string | null>
+
+    /** The app imports one copy of `b` for each item: its files, with their sources. */
+    function readCopies(...copies: Files[]) {
+      const modules = copies.flatMap((files, i) =>
+        Object.entries(files).map(([file, source], j) => ({
+          id: 10 * (i + 1) + j,
+          path: `/node_modules/${i === 0 ? '' : `a${i}/node_modules/`}b/${file}`,
+          // The largest copy comes first, so the first one is larger.
+          padding: 3000 - i * 100,
+          source,
+        })),
+      )
+      writeExport(dist, {
+        bundles: [
+          {
+            name: 'entry',
+            modules: [
+              { id: 1, path: '/app/index.tsx', deps: modules.map((m) => m.id) },
+              ...modules,
+            ],
+            roots: [1],
+          },
+        ],
+      })
+      return check(readExport(dist))[0]
+    }
+
+    it('says so, and asks for one copy', () => {
+      const found = readCopies({ 'index.js': 'one' }, { 'index.js': 'one' })
+
+      expect(found?.message).toBe(
+        'the export has 2 copies of the same code, node_modules/b and node_modules/a1/node_modules/b',
+      )
+      expect(found?.fix).toBe(
+        'Install b one time: set an override, or dedupe the lockfile.',
+      )
+      expect(found?.data.sameCode).toBe(true)
+    })
+
+    it('says so when a copy has only a part of the files', () => {
+      const found = readCopies(
+        { 'index.js': 'one', 'lib.js': 'two' },
+        { 'lib.js': 'two' },
+      )
+
+      expect(found?.data.sameCode).toBe(true)
+    })
+
+    it.each<[string, Files[]]>([
+      ['a file has other code', [{ 'a.js': 'one' }, { 'a.js': 'two' }]],
+      [
+        'one of two files has other code',
+        [
+          { 'a.js': 'one', 'b.js': 'two' },
+          { 'a.js': 'one', 'b.js': 'three' },
+        ],
+      ],
+      [
+        'one of three copies has other code',
+        [{ 'a.js': 'one' }, { 'a.js': 'one' }, { 'a.js': 'two' }],
+      ],
+      [
+        'a copy has a file that the largest copy does not have',
+        [{ 'a.js': 'one', 'b.js': 'two' }, { 'c.js': 'one' }],
+      ],
+      ['the source is unknown', [{ 'a.js': null }, { 'a.js': null }]],
+    ])('does not say so when %s', (_, copies) => {
+      const found = readCopies(...copies)
+
+      expect(found?.data.sameCode).toBe(false)
+      expect(found?.message).toContain(' copies, node_modules/')
+      expect(found?.fix).toMatch(/^Use one version of b: /)
+    })
+  })
+
+  it('compares the code of two pnpm store folders', () => {
+    const copy = (id: number, version: string, padding: number) => ({
+      id,
+      path: `/node_modules/.pnpm/b@${version}/node_modules/b/index.js`,
+      source: 'one',
+      padding,
+    })
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/app/index.tsx', deps: [2, 3] },
+            copy(2, '2.0.1', 3100),
+            copy(3, '2.0.0', 3000),
+          ],
+          roots: [1],
+        },
+      ],
+    })
+
+    expect(check(readExport(dist))[0]?.message).toBe(
+      'the export has 2 copies of the same code, 2.0.1 and 2.0.0',
+    )
   })
 
   it('gives the versions of two pnpm store folders, with their peers', () => {

@@ -21,6 +21,19 @@ copy from the name of its pnpm store folder, such as
 `node_modules/.pnpm/b@2.0.0/node_modules/b`. For another install, it gives
 the folder.
 
+Sometimes all the copies have the same code. Then the message says "2
+copies of the same code", and the fix is easier:
+
+```text
+duplicate-package  3.6 KB  b: the export has 2 copies of the same code, node_modules/b and node_modules/a/node_modules/b
+                           app/_layout.tsx → a → b
+                           Fix: Install b one time: set an override, or dedupe the lockfile. Saves about 1.8 KB.
+                           https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md
+```
+
+The versions can still be different: a release doesn't always change the
+code.
+
 The chain is the import of the second copy. It names the package that
 brings that copy into the export.
 
@@ -36,6 +49,11 @@ deadwood reports a package when the fix saves 1 KB or more after gzip.
    `overrides` in npm, `resolutions` in Yarn, or `pnpm.overrides` in pnpm.
    Check that the packages still work with that version.
 
+For copies of the same code, start with step 3. When the lockfile has two
+versions that fit the same range, a dedupe is enough: `npm dedupe`,
+`yarn dedupe` (Yarn 2 and later), `npx yarn-deduplicate` (Yarn 1), or
+`pnpm dedupe`.
+
 ## How deadwood counts the saving
 
 The largest copy stays. deadwood removes the modules of the other copies
@@ -46,6 +64,8 @@ then use the copy that stays.
 
 - deadwood reads only the export, so it gives a version only for a pnpm
   store folder. For npm and Yarn, it gives the folder.
+- deadwood compares only the files that are in the export, and it needs
+  their source in the source maps.
 
 ## JSON output
 
@@ -53,4 +73,5 @@ The finding has these fields in `data`:
 
 | Field | What it is |
 | --- | --- |
+| `sameCode` | `true` when each copy has the same code as the largest one |
 | `copies` | Each copy, the largest first: its `folder`, `version` (or `null`), `modules`, `bytes`, `gzip` and import `chain` |
