@@ -200,6 +200,49 @@ describe('readExport', () => {
     expect(graph.problems).toEqual([])
   })
 
+  it('reads module functions in parentheses', () => {
+    const read = (folder: string, parentheses: boolean) => {
+      const target = join(dist, folder)
+      writeExport(target, { ...APP, parentheses })
+      return readExport(target)
+    }
+    const plain = read('plain', false)
+    const wrapped = read('wrapped', true)
+    const links = (graph: typeof plain) =>
+      [...graph.modules.values()].map((m) => [
+        m.id,
+        m.path,
+        m.deps,
+        m.asyncDeps,
+        m.assets,
+      ])
+
+    expect(
+      readFileSync(
+        join(dist, 'wrapped', wrapped.bundles[1]?.file ?? ''),
+        'utf8',
+      ),
+    ).toContain('__d((function(')
+    expect(links(wrapped)).toEqual(links(plain))
+    expect(wrapped.modules.size).toBe(8)
+    expect(wrapped.roots).toEqual(plain.roots)
+    expect(wrapped.problems).toEqual([])
+  })
+
+  it('reports the modules that it cannot read, with one line for each bundle', () => {
+    const { files } = writeExport(dist, APP)
+    const file = join(dist, files.index ?? '')
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replace(/\},(\d+),/g, '}/**/,$1,'),
+    )
+
+    const { problems } = readExport(dist)
+    expect(problems.filter((p) => p.includes("can't read"))).toEqual([
+      `${files.index?.split('/').pop()}: can't read 2 of its 2 modules.`,
+    ])
+  })
+
   it('reports a dependency that no bundle has', () => {
     writeExport(dist, {
       bundles: [

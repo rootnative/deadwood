@@ -56,6 +56,8 @@ export interface ExportSpec {
   platform?: string
   /** The `experiments.baseUrl` of the app, such as `/docs`. It comes before each path in the code and the pages, and not in the file names. */
   baseUrl?: string
+  /** Puts each module function in parentheses, as some versions of the minifier do. */
+  parentheses?: boolean
   bundles: BundleSpec[]
   /** Each HTML page (`index.html`, `docs/intro.html`), with the names of the bundles that it loads. The default is `index.html` with all of them on the web, and no page on iOS and Android. */
   pages?: Record<string, string[]>
@@ -111,7 +113,7 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
       add(
         m.path,
         m.source === undefined ? body : m.source,
-        moduleText(m, body, urlOf),
+        moduleText(m, body, urlOf, spec.parentheses),
       )
       for (const [path, data] of Object.entries(assetFiles)) {
         const file = join(dist, path)
@@ -235,6 +237,7 @@ function moduleText(
   m: ModuleSpec,
   body: string,
   urlOf: (name: string) => string,
+  parentheses = false,
 ): string {
   let deps = `[${(m.deps ?? []).join(',')}]`
   if (m.asyncDeps) {
@@ -248,7 +251,8 @@ function moduleText(
     )
     deps = JSON.stringify(object)
   }
-  return `__d(function(g,r,i,a,m,e,d){${body}},${m.id},${deps});\n`
+  const factory = `function(g,r,i,a,m,e,d){${body}}`
+  return `__d(${parentheses ? `(${factory})` : factory},${m.id},${deps});\n`
 }
 
 const md5 = (data: string | Buffer) =>

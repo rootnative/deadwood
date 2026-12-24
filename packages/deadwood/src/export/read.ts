@@ -21,7 +21,8 @@ interface IndexMap {
 
 // The end of a Metro module: `},<id>,[<dependency ids>]);`, or for a
 // require.context `},<id>,{"0":12,…,"paths":{"12":"/_expo/…/x.js"}});`.
-const MODULE_END = /\},(\d+),(\[[\d,null]*\]|\{[^;]*?\})\);/g
+// Some versions of the minifier put the function in parentheses: `}),<id>,…`.
+const MODULE_END = /\}\)?,(\d+),(\[[\d,null]*\]|\{[^;]*?\})\);/g
 // What a bundle can have after a module: entry calls and comments.
 const AFTER_MODULE = /^(?:\s|__r\(\d+\);?|\/\/#[^\n]*)*$/
 const SOURCE_MAP_URL = /\/\/# sourceMappingURL=(\S+)/g
@@ -145,15 +146,16 @@ function readBundle(
   }))
 
   let moduleBytes = 0
+  let unread = 0
   const rest: string[] = []
   starts.forEach((start, k) => {
     const end = starts[k + 1]?.at ?? code.length
     const text = code.slice(start.at, end)
-    const last = /^\s*__d\(/.test(text)
-      ? [...text.matchAll(MODULE_END)].at(-1)
-      : undefined
+    const isModule = /^\s*__d\(/.test(text)
+    const last = isModule ? [...text.matchAll(MODULE_END)].at(-1) : undefined
     if (!last || start.path === null) {
-      // A script section, such as the runtime or a polyfill.
+      // Without `__d`, it's a script section, such as the runtime or a polyfill.
+      if (isModule) unread++
       rest.push(text)
       return
     }
@@ -200,6 +202,11 @@ function readBundle(
       graph.chunks.set(Number(asyncId), chunk)
     }
   })
+  if (unread > 0) {
+    graph.problems.push(
+      `${name}: can't read ${unread} of its ${unread + bundle.modules.length} modules.`,
+    )
+  }
   // The code before the first section, such as a banner, counts as overhead too.
   rest.push(code.slice(0, starts[0]?.at ?? code.length))
 
