@@ -50,13 +50,17 @@ that you add.
 ## How deadwood finds the names
 
 deadwood reads the source in the source maps of your code, and of each
-package that imports the icon package. It counts a glyph name only in an
-icon position:
+package that imports the icon package. It counts a glyph name only in one
+of these places:
 
 - The value of a prop or a key with "icon" in its name: `icon="close"`,
-  `leadingIcon={'menu'}`, `icon: 'home'`, `closeIcon ?? 'close'`.
+  `leadingIcon={'menu'}`, `icon: 'home'`, `closeIcon ?? 'close'`,
+  `ICONS[id] ?? 'close'`.
 - The `name` or `source` prop of a component whose name ends in "icon" or
   "icons": `<Ionicons name="home" />`, `<TabBarIcon name="plus" />`.
+- The values of an object or an array in a variable whose name ends in
+  "icon" or "icons": `const TAB_ICONS = { feed: 'home' }`. Names such as
+  `iconMap`, `iconNames` and `iconByType` count too.
 
 A search of all the strings finds too many words that are also glyph
 names, such as `close` in a button label.
@@ -66,6 +70,9 @@ names, such as `close` in a button label.
 - deadwood can't see a name that your code makes at run time, such as
   ``name={`${kind}-outline`}``. Then the count is too low. When deadwood
   finds no name, it reports nothing.
+- deadwood doesn't count the names in a table with another name, such as
+  `const TABS = { feed: 'home' }`. Compare the list with your code before
+  you remove the font.
 - When two icon sets have the same glyph name, deadwood counts the name
   for both sets.
 - deadwood needs the source in the source maps. `expo export

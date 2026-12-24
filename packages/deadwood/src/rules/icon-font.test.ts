@@ -160,6 +160,48 @@ describe('icon-font', () => {
     ])
   })
 
+  it('counts the names in a table of icons', () => {
+    const graph = readApp({
+      glyphs: ['home', 'home-outline', 'close', 'plus', 'account', 'search'],
+      layout: [
+        `const CATEGORY_ICONS: Record<string, string> = {`,
+        `  // The reader's own page`,
+        `  'account': 'home',`,
+        `  top: active ? 'home-outline' : 'close', /* 'search' */`,
+        `}`,
+        `const label = 'search'`,
+        `export default ({ id }) => <Icon name={CATEGORY_ICONS[id]} />`,
+      ].join('\n'),
+    })
+
+    expect(check(graph)[0]?.data.names).toEqual([
+      'close',
+      'home',
+      'home-outline',
+    ])
+  })
+
+  it.each([
+    `const ICONS = ['home', 'close']`,
+    `const tabIcons = { feed: { on: 'home', off: 'close' } } as const`,
+    `const iconByType = Object.freeze({ a: 'home', b: 'close' })`,
+    `const ICON_NAMES = new Map(), iconMap = 0\nlet iconMap2\nvar STAT_ICON = {\n a: 'home',\n b: 'close' }`,
+    `const name = ICONS[id] ?? (open ? 'home' : 'close')`,
+  ])('counts the names of %s', (layout) => {
+    expect(check(readApp({ layout }))[0]?.data.names).toEqual(['close', 'home'])
+  })
+
+  it.each([
+    `const iconButtonStyles = {\n  a: 'close',\n}`,
+    `const LABELS = {\n  a: 'close',\n}`,
+    `const ICONS = { 'close': 'home', "plus": 'home' }`,
+    `const ICONS = {\n  a: 'close',`,
+  ])('does not count the names of %s', (table) => {
+    const layout = `const first = { icon: 'home' }\n${table}`
+
+    expect(check(readApp({ layout }))[0]?.data.names).toEqual(['home'])
+  })
+
   it('counts a default name in a package that imports the icons', () => {
     const graph = readApp({
       layout: `export default () => <><Icon name="home" /><SearchField /></>`,

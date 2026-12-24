@@ -17,16 +17,27 @@ const SVG_BYTES = 364
 const SVG_GZIP = 182
 
 // An icon position: the value of a prop or a key with "icon" in its name
-// (`icon=`, `leadingIcon=`, `icon:`, `closeIcon ?? 'close'`), or `name=` and
+// (`icon=`, `leadingIcon=`, `icon:`, `closeIcon ?? 'close'`,
+// `ICONS[id] ?? 'close'`), or `name=` and
 // `source=` on a component whose name ends in icon or icons
 // (`<Ionicons name="home" />`). A search of all strings finds too many words
 // that are also glyph names. The value is in a lookahead: a match that takes
 // the rest of the line hides the next position on that line.
 const POSITION =
-  /\b\w*[iI]con\w*\s*(?:=|:|\?\?)\s*\{?(?=([^\n]{0,160}))|<\w*[Ii]cons?\b[^>]*?\b(?:name|source)=\{?(?=([^\n]{0,160}))/g
+  /\b\w*(?:[iI]con|ICON)\w*(?:\[[^\]\n]*\])?\s*(?:=|:|\?\?)\s*\{?(?=([^\n]{0,160}))|<\w*[Ii]cons?\b[^>]*?\b(?:name|source)=\{?(?=([^\n]{0,160}))/g
 // The value ends at the end of an expression, a tag or at the next prop.
 const VALUE_END = /[}>]|\b\w+=/
 const STRING = /(['"`])([\w-]+)\1/g
+
+// A table of icons: an object or an array in a variable whose name ends in
+// "icon" or "icons", or says what the icons are for (`iconMap`, `iconByType`).
+// Not each name with "icon" in it: the words of `iconButtonStyles`, such as
+// `wrap`, can be glyph names too.
+const TABLE =
+  /\b(?:const|let|var)\s+(\w+)\s*(?::[^=]*)?=\s*(?:Object\.freeze\(\s*)?(?=[{[])/g
+const TABLE_NAME = /icons?(?:_?(?:map|names?|(?:by|for)_?\w+))?$/i
+const TOKEN =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(['"`])((?:\\.|(?!\1)[^\\])*)\1|[^\s\w]|\w+/g
 const GLYPH = /"([^"\\]+)"\s*:\s*\d+/g
 
 export const iconFont: Rule = {
@@ -117,11 +128,22 @@ function packagesThatImport(context: RuleContext, set: Module): string[] {
   return [...found].sort()
 }
 
-/** The glyph names in icon positions of the source of the modules. */
+/** The glyph names in icon positions and icon tables of the source of the modules. */
 function namesIn(modules: Module[], glyphs: Set<string>): Set<string> {
   const found = new Set<string>()
   for (const module of modules) {
-    for (const at of (module.source ?? '').matchAll(POSITION)) {
+    const source = module.source ?? ''
+    const tables = [...source.matchAll(TABLE)].filter((table) =>
+      TABLE_NAME.test(table[1] ?? ''),
+    )
+    for (const table of tables) {
+      for (const name of valuesOf(source.slice(end(table)))) {
+        if (glyphs.has(name)) found.add(name)
+      }
+    }
+    for (const at of source.matchAll(POSITION)) {
+      // The name of a table is a position too, but it counts the keys.
+      if (tables.some((t) => at.index >= t.index && at.index < end(t))) continue
       const value = (at[1] ?? at[2] ?? '').split(VALUE_END)[0] ?? ''
       for (const [, , name] of value.matchAll(STRING)) {
         if (name && glyphs.has(name)) found.add(name)
@@ -129,4 +151,30 @@ function namesIn(modules: Module[], glyphs: Set<string>): Set<string> {
     }
   }
   return found
+}
+
+const end = (match: RegExpExecArray) => match.index + match[0].length
+
+/**
+ * The strings of the object or the array at the start of the code, without
+ * its keys and its comments. Code with no closing bracket gives nothing.
+ */
+function valuesOf(code: string): string[] {
+  const values: string[] = []
+  let depth = 0
+  let before = ''
+  let key: string | null = null
+  for (const [token, quote, text = ''] of code.matchAll(TOKEN)) {
+    if (/^\/[/*]/.test(token)) continue
+    if (key !== null && token !== ':') values.push(key)
+    key = null
+    if (quote) {
+      // Only a string after `{` or `,` can be a key: `a ? 'x' : 'y'` has none.
+      if (before === '{' || before === ',') key = text
+      else values.push(text)
+    } else if ('{[('.includes(token)) depth++
+    else if ('}])'.includes(token) && --depth === 0) return values
+    before = token
+  }
+  return []
 }
