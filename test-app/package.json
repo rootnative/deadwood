@@ -1,0 +1,24 @@
+{
+  "name": "deadwood-test-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A small Expo app with known findings. CI exports it for the web, iOS and Android, and checks what deadwood finds.",
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
+    "@react-native-vector-icons/material-design-icons": "^13.1.5",
+    "expo": "~58.1.5",
+    "expo-font": "~58.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "babel-preset-expo": "~58.0.18"
+  }
+}

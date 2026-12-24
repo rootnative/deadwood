@@ -152,6 +152,17 @@ next to it, and its page in `docs/rules/`. The tests make a small export
 in memory, so you don't need an app to test a rule. A guide to write a rule
 comes later.
 
+`test-app/` is a small Expo app with known findings. CI exports it for the
+web, iOS and Android, and checks what deadwood finds. To do the same, run
+`pnpm run build`, then `pnpm --filter deadwood-test-app run check`.
+
+`pnpm install` also installs Expo for that app, about 350 MB. To leave it
+out, run:
+
+```bash
+pnpm install --node-linker=isolated --filter '!deadwood-test-app'
+```
+
 ## License
 
 MIT

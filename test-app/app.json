@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "deadwood test app",
+    "slug": "deadwood-test-app",
+    "version": "1.0.0",
+    "platforms": ["ios", "android", "web"],
+    "web": { "bundler": "metro" }
+  }
+}

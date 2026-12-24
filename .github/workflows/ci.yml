@@ -35,8 +35,11 @@ jobs:
           node-version-file: .nvmrc
           cache: "pnpm"
 
+      # The test app brings Expo and React Native, and only the `test-app` job
+      # needs them. pnpm ignores the filter with the `hoisted` linker of this
+      # repository, so the other jobs use `isolated`.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
 
       # Prettier does not format Markdown here. `.prettierignore` gives the
       # reason.
@@ -77,7 +80,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
 
       - name: Test
         run: pnpm run test
@@ -108,7 +111,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
 
       - name: Test
         run: pnpm run test
@@ -118,3 +121,31 @@ jobs:
 
       - name: Run the built CLI
         run: node packages/deadwood/dist/bin.js version
+
+  test-app:
+    name: Test app (web, iOS, Android)
+    # Exports a real Expo app for each platform, and compares what the built
+    # CLI finds with the list in test-app/check.mjs. An export needs no Xcode
+    # and no Android SDK, so Linux covers the three platforms.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Export the app and check the findings
+        run: pnpm --filter deadwood-test-app run check

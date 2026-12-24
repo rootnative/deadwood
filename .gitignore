@@ -6,6 +6,11 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# The test app
+test-app/generated/
+.expo/
+expo-env.d.ts
+
 # Turborepo
 .turbo/
 
