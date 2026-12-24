@@ -253,6 +253,42 @@ describe('readExport', () => {
     expect(graph.problems).toEqual([])
   })
 
+  it.each(['web', 'ios', 'android'])(
+    'gives the same assets and chunks with a baseUrl on %s',
+    (platform) => {
+      const read = (folder: string, baseUrl?: string) => {
+        const target = join(dist, folder)
+        writeExport(target, { ...APP, platform, baseUrl })
+        return readExport(target, platform)
+      }
+      const plain = read('plain')
+      const based = read('based', '/docs/v1+2')
+
+      expect(plain.assets.size).toBe(2)
+      expect(based.assets).toEqual(plain.assets)
+      expect(based.chunks).toEqual(plain.chunks)
+      expect(based.problems).toEqual([])
+    },
+  )
+
+  it('skips an asset path with no baseUrl when the app has one', () => {
+    writeExport(dist, {
+      baseUrl: '/docs',
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            { id: 1, path: '/app/a.ts', body: 'm.exports="/assets/a.png"' },
+          ],
+        },
+      ],
+    })
+    const graph = readExport(dist)
+
+    expect(graph.assets.size).toBe(0)
+    expect(graph.problems).toEqual([])
+  })
+
   describe.each(['ios', 'android'])('assets on %s', (platform) => {
     const LOGO = '/assets/assets/a/logo.png'
     const COPY = '/assets/assets/b/logo.png'

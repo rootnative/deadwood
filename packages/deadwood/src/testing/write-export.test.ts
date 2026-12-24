@@ -178,6 +178,37 @@ describe('writeExport', () => {
     expect(existsSync(join(dist, 'index.html'))).toBe(false)
   })
 
+  it('writes the baseUrl in the code and the pages, and not in the file names', () => {
+    const { files } = writeExport(dist, {
+      baseUrl: '/docs',
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/a.png',
+              asset: { path: '/assets/a.png', bytes: 9 },
+            },
+            { id: 2, path: '/app?ctx=1', asyncDeps: { 3: 'lazy' } },
+          ],
+        },
+        { name: 'lazy', modules: [{ id: 3, path: '/b.ts' }] },
+      ],
+      pages: { 'index.html': ['entry'] },
+    })
+    const code = readFileSync(join(dist, files.entry ?? ''), 'utf8')
+
+    expect(files.entry).toMatch(/^\/_expo\//)
+    expect(existsSync(join(dist, 'assets/a.png'))).toBe(true)
+    expect(code).toContain('m.exports="/docs/assets/a.png"')
+    expect(code).toContain(`"paths":{"3":"/docs${files.lazy}"}`)
+    expect(code).toContain(`//# sourceMappingURL=/docs${files.entry}.map`)
+    expect(readFileSync(join(dist, 'index.html'), 'utf8')).toContain(
+      `src="/docs${files.entry}"`,
+    )
+  })
+
   it('writes no source map when asked', () => {
     const { files } = writeExport(dist, {
       bundles: [

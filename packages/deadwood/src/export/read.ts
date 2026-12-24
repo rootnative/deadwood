@@ -24,7 +24,7 @@ interface IndexMap {
 const MODULE_END = /\},(\d+),(\[[\d,null]*\]|\{[^;]*?\})\);/g
 // What a bundle can have after a module: entry calls and comments.
 const AFTER_MODULE = /^(?:\s|__r\(\d+\);?|\/\/#[^\n]*)*$/
-const ASSET_PATH = /"(\/assets\/[^"?]+)"/g
+const SOURCE_MAP_URL = /\/\/# sourceMappingURL=(\S+)/g
 // How an asset module of iOS and Android exports its asset. The keys have
 // quotes when the export isn't minified.
 const REGISTER_ASSET =
@@ -72,6 +72,7 @@ export function readExport(dist: string, platform = 'web'): ExportGraph {
     problems: [],
   }
 
+  let baseUrl = ''
   for (const name of names) {
     const mapFile = join(dir, `${name}.map`)
     if (!existsSync(mapFile)) {
@@ -79,19 +80,35 @@ export function readExport(dist: string, platform = 'web'): ExportGraph {
         `${name} has no source map. Run \`expo export\` with \`--source-maps\`.`,
       )
     }
-    readBundle(
-      graph,
-      `${folder}/${name}`,
-      readFileSync(join(dir, name)),
-      readMap(mapFile),
-    )
+    const file = `${folder}/${name}`
+    const data = readFileSync(join(dir, name))
+    baseUrl ||= baseUrlOf(data.toString('utf8'), file)
+    readBundle(graph, file, data, readMap(mapFile))
+  }
+  for (const [id, chunk] of graph.chunks) {
+    graph.chunks.set(id, withoutBase(chunk, baseUrl))
   }
 
   shareGzip(graph)
   findMissingDependencies(graph)
-  readAssets(graph)
+  readAssets(graph, baseUrl)
   return graph
 }
+
+/**
+ * The `experiments.baseUrl` of the app, or an empty string. Expo writes it
+ * before each path in the code, but the files of the export don't have it.
+ * On iOS and Android, the URL also has the address of the dev server.
+ */
+function baseUrlOf(code: string, file: string): string {
+  const url = [...code.matchAll(SOURCE_MAP_URL)].at(-1)?.[1] ?? ''
+  const path = url.replace(/^https?:\/\/[^/]+/, '')
+  const end = `${file}.map`
+  return path.endsWith(end) ? path.slice(0, -end.length) : ''
+}
+
+const withoutBase = (path: string, baseUrl: string) =>
+  path.startsWith(`${baseUrl}/`) ? path.slice(baseUrl.length) : path
 
 function readBundle(
   graph: ExportGraph,
@@ -241,10 +258,10 @@ function findMissingDependencies(graph: ExportGraph) {
 
 type AssetFiles = Pick<Asset, 'path' | 'files'>
 
-function readAssets(graph: ExportGraph) {
+function readAssets(graph: ExportGraph, baseUrl: string) {
   const assetsOf = graph.platform === 'web' ? webAssets : nativeAssets
   for (const m of graph.modules.values()) {
-    for (const { path, files } of assetsOf(graph, m)) {
+    for (const { path, files } of assetsOf(graph, m, baseUrl)) {
       let asset = graph.assets.get(path)
       if (!asset) {
         asset = readAsset(graph, path, files)
@@ -256,8 +273,14 @@ function readAssets(graph: ExportGraph) {
   }
 }
 
-function webAssets(graph: ExportGraph, m: Module): AssetFiles[] {
-  const paths = new Set([...m.code.matchAll(ASSET_PATH)].map((a) => a[1] ?? ''))
+function webAssets(
+  graph: ExportGraph,
+  m: Module,
+  baseUrl: string,
+): AssetFiles[] {
+  const base = baseUrl.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
+  const assetPath = new RegExp(`"${base}(/assets/[^"?]+)"`, 'g')
+  const paths = new Set([...m.code.matchAll(assetPath)].map((a) => a[1] ?? ''))
   return (
     [...paths]
       // App code can hold a plain string that names a folder, such as "/assets/images".
@@ -266,7 +289,11 @@ function webAssets(graph: ExportGraph, m: Module): AssetFiles[] {
   )
 }
 
-function nativeAssets(graph: ExportGraph, m: Module): AssetFiles[] {
+function nativeAssets(
+  graph: ExportGraph,
+  m: Module,
+  baseUrl: string,
+): AssetFiles[] {
   const call = REGISTER_ASSET.exec(m.code)?.[1]
   if (call === undefined) return []
   const folder = field(call, 'httpServerLocation')
@@ -285,7 +312,7 @@ function nativeAssets(graph: ExportGraph, m: Module): AssetFiles[] {
   }
   return [
     {
-      path: `${folder}/${name}.${type}`,
+      path: `${withoutBase(folder, baseUrl)}/${name}.${type}`,
       files: hashes.map((hash) => `/assets/${hash}`),
     },
   ]

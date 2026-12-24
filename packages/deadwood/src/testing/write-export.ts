@@ -54,6 +54,8 @@ export interface BundleSpec {
 
 export interface ExportSpec {
   platform?: string
+  /** The `experiments.baseUrl` of the app, such as `/docs`. It comes before each path in the code and the pages, and not in the file names. */
+  baseUrl?: string
   bundles: BundleSpec[]
   /** Each HTML page (`index.html`, `docs/intro.html`), with the names of the bundles that it loads. The default is `index.html` with all of them on the web, and no page on iOS and Android. */
   pages?: Record<string, string[]>
@@ -73,6 +75,7 @@ export interface WrittenExport {
  */
 export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
   const platform = spec.platform ?? 'web'
+  const baseUrl = spec.baseUrl ?? ''
   const folder = `/_expo/static/js/${platform}`
   mkdirSync(join(dist, folder), { recursive: true })
 
@@ -87,6 +90,9 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     if (file === undefined) throw new Error(`No bundle named ${name}`)
     return file
   }
+  const urlOf = (name: string) => `${baseUrl}${fileOf(name)}`
+  // The source map URL of an iOS or Android bundle has the address of the dev server.
+  const mapHost = platform === 'web' ? '' : 'http://localhost:8081'
 
   for (const b of spec.bundles) {
     let code = ''
@@ -101,11 +107,11 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     for (const s of b.scripts ?? []) add(s.path, s.code, `${s.code}\n`)
     for (const m of b.modules ?? []) {
       const assetFiles = assetFilesOf(m, platform)
-      const body = bodyOf(m, platform, Object.keys(assetFiles))
+      const body = bodyOf(m, platform, baseUrl, Object.keys(assetFiles))
       add(
         m.path,
         m.source === undefined ? body : m.source,
-        moduleText(m, body, fileOf),
+        moduleText(m, body, urlOf),
       )
       for (const [path, data] of Object.entries(assetFiles)) {
         const file = join(dist, path)
@@ -115,7 +121,7 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     }
     for (const id of b.roots ?? []) code += `__r(${id});\n`
     const file = fileOf(b.name)
-    code += `//# sourceMappingURL=${file}.map`
+    code += `//# sourceMappingURL=${mapHost}${urlOf(b.name)}.map`
     writeFileSync(join(dist, file), code)
 
     const map = b.map ?? 'index'
@@ -138,7 +144,7 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
       : {})
   for (const [page, names] of Object.entries(pages)) {
     const scripts = names
-      .map((n) => `<script src="${fileOf(n)}" defer></script>`)
+      .map((n) => `<script src="${urlOf(n)}" defer></script>`)
       .join('')
     mkdirSync(dirname(join(dist, page)), { recursive: true })
     writeFileSync(
@@ -204,15 +210,21 @@ function registerAsset(path: string, files: string[]): string {
   return `m.exports=r(d[0]).registerAsset({${fields.join(',')}})`
 }
 
-function bodyOf(m: ModuleSpec, platform: string, assetFiles: string[]): string {
+function bodyOf(
+  m: ModuleSpec,
+  platform: string,
+  baseUrl: string,
+  assetFiles: string[],
+): string {
   let body = m.body
+  const url = `${baseUrl}${m.asset?.path}`
   if (body === undefined && m.asset && platform !== 'web') {
-    body = registerAsset(m.asset.path, assetFiles)
+    body = registerAsset(url, assetFiles)
   } else if (body === undefined && m.asset) {
     body =
       m.asset.form === 'uri'
-        ? `"use strict";m.exports={uri:"${m.asset.path}",width:1,height:1,toString(){return this.uri}}`
-        : `"use strict";m.exports="${m.asset.path}"`
+        ? `"use strict";m.exports={uri:"${url}",width:1,height:1,toString(){return this.uri}}`
+        : `"use strict";m.exports="${url}"`
   }
   body ??= '"use strict";m.exports={}'
   if (m.padding) body += `;var p="${noise(m.padding, m.id)}"`
@@ -222,7 +234,7 @@ function bodyOf(m: ModuleSpec, platform: string, assetFiles: string[]): string {
 function moduleText(
   m: ModuleSpec,
   body: string,
-  fileOf: (name: string) => string,
+  urlOf: (name: string) => string,
 ): string {
   let deps = `[${(m.deps ?? []).join(',')}]`
   if (m.asyncDeps) {
@@ -232,7 +244,7 @@ function moduleText(
       all.map((d, i) => [String(i), d]),
     )
     object.paths = Object.fromEntries(
-      Object.entries(m.asyncDeps).map(([id, name]) => [id, fileOf(name)]),
+      Object.entries(m.asyncDeps).map(([id, name]) => [id, urlOf(name)]),
     )
     deps = JSON.stringify(object)
   }
