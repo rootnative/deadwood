@@ -1,4 +1,6 @@
-import type { Asset, ExportGraph, Module } from './types'
+import { gzipSync } from 'node:zlib'
+
+import type { Asset, Bundle, ExportGraph, Module } from './types'
 
 /**
  * The modules that the entry roots reach through their imports, async
@@ -30,7 +32,7 @@ export interface Removal {
   assets: Asset[]
   /** The bytes of the modules and the assets. */
   bytes: number
-  /** The gzip size of the assets, plus the gzip share of each module. */
+  /** The gzip size of the assets, plus what each bundle loses after gzip. */
   gzip: number
 }
 
@@ -53,13 +55,41 @@ export function removal(
   const assets = [...graph.assets.values()].filter(
     (a) => a.modules.length > 0 && a.modules.every((id) => gone.has(id)),
   )
-  const parts = [...modules, ...assets]
   return {
     modules,
     assets,
-    bytes: parts.reduce((sum, part) => sum + part.bytes, 0),
-    gzip: parts.reduce((sum, part) => sum + part.gzip, 0),
+    bytes: [...modules, ...assets].reduce((sum, part) => sum + part.bytes, 0),
+    gzip: assets.reduce((sum, a) => sum + a.gzip, gzipLoss(graph, gone)),
   }
+}
+
+/**
+ * How much smaller the bundles are after gzip without the modules. The sum
+ * of the gzip shares can be far off: a share goes by raw size, and some
+ * modules compress much better than others.
+ */
+function gzipLoss(graph: ExportGraph, gone: ReadonlySet<number>): number {
+  let loss = 0
+  for (const bundle of graph.bundles) {
+    const kept = bundle.modules.filter((id) => !gone.has(id))
+    if (kept.length === bundle.modules.length) continue
+    let full = fullSizes.get(bundle)
+    if (full === undefined) {
+      full = gzipOf(graph, bundle.modules)
+      fullSizes.set(bundle, full)
+    }
+    loss += full - gzipOf(graph, kept)
+  }
+  return loss
+}
+
+// Each rule asks for the loss of the same bundles, and gzip is slow.
+const fullSizes = new WeakMap<Bundle, number>()
+
+function gzipOf(graph: ExportGraph, ids: number[]): number {
+  if (ids.length === 0) return 0
+  const code = ids.map((id) => graph.modules.get(id)?.code ?? '').join('\n')
+  return gzipSync(code, { level: 6 }).length
 }
 
 /**

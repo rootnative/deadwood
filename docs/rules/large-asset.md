@@ -49,14 +49,19 @@ The limits use the size of the file, not its gzip size.
   34% smaller than JPEG files of the same quality, and lossless WebP files
   26% smaller than PNG files.
 
-Both are estimates. The real saving depends on the image.
+Both are estimates. The real saving depends on the image and on the kind
+of WebP. In our test, a lossy WebP of a PNG with transparency saved 70%, and
+a lossless WebP of the same PNG was larger than the PNG. Compare the files
+before you replace one.
 
 ## Limits
 
 - deadwood doesn't check fonts, video or audio. A text font needs a check
   of the glyphs that the app uses.
 - deadwood doesn't read the size at which the app shows an image. A small
-  view can need far fewer pixels than 3,000.
+  view can need far fewer pixels than 3,000. When your app shows a large
+  image in a small view, scale it down to 3 times the size of the view.
+  This often saves more than the fix in the finding.
 
 ## JSON output
 

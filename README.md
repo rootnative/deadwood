@@ -65,9 +65,12 @@ Heaviest: 3 of 52
   scripts and the fonts.
 - **Findings** gives what the app ships but doesn't use. Each finding has
   its import chain, the fix, the saving and a link to the page of its rule.
+  To get the saving of code, deadwood compresses the bundle with and
+  without that code.
 - **Heaviest** lists the packages, the assets and your code by size. The
   line below an item is its import chain: it starts at the file of your
-  app that brings the item into the export.
+  app that brings the item into the export. The size of a package is its
+  share of the bundle after gzip, so it can differ from a saving.
 
 | Option | What it does |
 | --- | --- |

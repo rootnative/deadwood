@@ -134,17 +134,52 @@ describe('removal', () => {
     expect(ids(removal(graph, [8]).modules)).toEqual([8, 9, 10, 11, 12])
   })
 
-  it('adds up the bytes and the gzip size of the modules and the assets', () => {
+  it('adds up the bytes of the modules and the assets', () => {
     const graph = readApp()
     const gone = removal(graph, [8])
     const font = graph.assets.get(FONT)
     if (!font) throw new Error('no font')
 
-    const sum = (key: 'bytes' | 'gzip') =>
-      gone.modules.reduce((s, m) => s + m[key], 0) + font[key]
-    expect(gone.bytes).toBe(sum('bytes'))
-    expect(gone.gzip).toBe(sum('gzip'))
+    const modules = gone.modules.reduce((s, m) => s + m.bytes, 0)
+    expect(gone.bytes).toBe(modules + font.bytes)
+    expect(gone.gzip).toBeGreaterThan(font.gzip)
     expect(gone.bytes).toBeGreaterThan(2500)
+  })
+
+  it('measures the gzip size that each bundle loses', () => {
+    // Two modules of the same size: gzip can make only the second one smaller.
+    const hard = { path: '/hard.js', padding: 20_000 }
+    const easy = { path: '/easy.js', body: `m.exports="${'a'.repeat(20_000)}"` }
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/app/index.tsx',
+              deps: [2, 3],
+              asyncDeps: { 4: 'lazy' },
+            },
+            { id: 2, ...hard },
+            { id: 3, ...easy },
+          ],
+          roots: [1],
+        },
+        { name: 'lazy', modules: [{ id: 4, path: '/lazy.js', padding: 5000 }] },
+      ],
+    })
+    const graph = readExport(dist)
+    const gzip = (...cut: number[]) => removal(graph, cut).gzip
+
+    // 64 letters hold 6 of the 8 bits of a byte.
+    expect(gzip(2)).toBeGreaterThan(20_000 * 0.74)
+    expect(gzip(2)).toBeLessThan(20_000 * 0.8)
+    expect(gzip(3)).toBeGreaterThan(0)
+    expect(gzip(3)).toBeLessThan(200)
+    expect(gzip(2, 4)).toBe(gzip(2) + gzip(4))
+    expect(gzip(4)).toBeGreaterThan(5000 * 0.74)
+    expect(gzip(4)).toBeLessThan(5000 * 0.85)
   })
 
   it('keeps an asset that a module outside the removal exports too', () => {

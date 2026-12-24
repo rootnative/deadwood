@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { removal } from '../export/graph'
 import { readExport } from '../export/read'
 import type { ExportGraph } from '../export/types'
 import {
@@ -41,6 +42,8 @@ function json(id: number, path: string, entries = 800): ModuleSpec {
 interface AppOptions {
   pages?: Record<string, string[]>
   countries?: ModuleSpec
+  /** The body of the layout. */
+  layout?: string
 }
 
 /**
@@ -58,7 +61,7 @@ function writeApp(options: AppOptions = {}): {
         modules: [
           { id: 1, path: '/node_modules/expo-router/entry.js', deps: [2] },
           { id: 2, path: '/app?ctx=1', deps: [3], asyncDeps: { 4: 'route' } },
-          { id: 3, path: '/app/_layout.tsx', deps: [5] },
+          { id: 3, path: '/app/_layout.tsx', deps: [5], body: options.layout },
           options.countries ?? json(5, COUNTRIES),
         ],
         roots: [1],
@@ -81,15 +84,15 @@ const check = (graph: ExportGraph): Finding[] => runRules(graph, [largeJson])
 describe('large-json', () => {
   it('finds a large JSON module in a bundle that a page loads', () => {
     const { graph, written } = writeApp()
-    const countries = graph.modules.get(5)
+    const { bytes, gzip } = removal(graph, [5])
 
-    expect(countries?.gzip).toBeGreaterThan(20 * 1024)
+    expect(gzip).toBeGreaterThan(20 * 1024)
     expect(check(graph)).toEqual([
       {
         rule: 'large-json',
         subject: COUNTRIES,
-        size: { bytes: countries?.bytes, gzip: countries?.gzip },
-        saving: { bytes: countries?.bytes, gzip: countries?.gzip },
+        size: { bytes, gzip },
+        saving: { bytes, gzip },
         message: 'a JSON module that the app loads at start',
         chain: ['app/_layout.tsx', 'app/data/countries.json'],
         fix: 'Load it when the app needs it, with import() or fetch().',
@@ -123,10 +126,21 @@ describe('large-json', () => {
     ).toEqual([CITIES, COUNTRIES])
   })
 
-  it('finds nothing for a JSON module up to 20 KB', () => {
-    const { graph } = writeApp({ countries: json(5, COUNTRIES, 400) })
-    const gzip = graph.modules.get(5)?.gzip ?? 0
+  it('measures the module, not its share of the bundle by raw size', () => {
+    // The layout is large, and gzip makes it very small.
+    const { graph } = writeApp({
+      layout: `m.exports="${'a'.repeat(100_000)}"`,
+    })
 
+    expect(graph.modules.get(5)?.gzip).toBeLessThan(20 * 1024)
+    expect(check(graph).map((f) => f.subject)).toEqual([COUNTRIES])
+  })
+
+  it('finds nothing for a JSON module up to 20 KB', () => {
+    const { graph } = writeApp({ countries: json(5, COUNTRIES, 500) })
+    const { bytes, gzip } = removal(graph, [5])
+
+    expect(bytes).toBeGreaterThan(20 * 1024)
     expect(gzip).toBeGreaterThan(10 * 1024)
     expect(gzip).toBeLessThanOrEqual(20 * 1024)
     expect(check(graph)).toEqual([])

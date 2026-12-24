@@ -30,15 +30,18 @@ export const largeJson: Rule = {
         : 'Load it when the app needs it, with fetch().'
     const findings: RuleFinding[] = []
     for (const module of graph.modules.values()) {
-      if (!module.path.endsWith('.json') || module.gzip <= MAX_GZIP) continue
+      // The gzip size is slow to measure, and is never above the raw size.
+      if (!module.path.endsWith('.json') || module.bytes <= MAX_GZIP) continue
       if (pages.length > 0 && !pagesOf.has(module.bundle)) continue
+      const { gzip } = context.removal([module.id])
+      if (gzip <= MAX_GZIP) continue
       findings.push({
         subject: module.path,
-        size: { bytes: module.bytes, gzip: module.gzip },
+        size: { bytes: module.bytes, gzip },
         message: 'a JSON module that the app loads at start',
         chain: context.chain([module.id]),
         fix,
-        saving: { bytes: module.bytes, gzip: module.gzip },
+        saving: { bytes: module.bytes, gzip },
         data: {
           bundle: module.bundle,
           pages: (pagesOf.get(module.bundle) ?? []).sort(),

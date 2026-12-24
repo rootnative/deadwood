@@ -36,8 +36,9 @@ Do one of these:
 
 ## How deadwood counts the saving
 
-The saving is the size of the module after gzip: a share of the gzip size
-of its bundle. It comes off the first load. The app still loads the data
+The saving is what the module adds to its bundle after gzip. deadwood
+compresses the bundle with the module and without it. The saving comes off
+the first load. The app still loads the data
 when it needs it.
 
 ## JSON output
