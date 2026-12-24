@@ -1,5 +1,11 @@
 import { DeadwoodError } from './errors'
-import { readExport } from './export/read'
+import {
+  PLATFORMS,
+  type Platform,
+  exportCommand,
+  platformsOf,
+  readExport,
+} from './export/read'
 import { formatJson } from './report/json'
 import { buildReport } from './report/report'
 import { parseSize } from './report/size'
@@ -26,11 +32,16 @@ Usage:
 Options of check:
   --budget <size>         Give exit code 1 when the heaviest page is above
                           this size after gzip, such as 900kb or 1.5mb.
+  --platform <name>       web, ios or android. You need it only when the
+                          folder has more than one of them.
   --json                  Print JSON for a program or an AI agent.
   --top <number>          How many items to list. The default is 10, and
                           all of them with --json.
 
-Make the export with: npx expo export --platform web --source-maps
+Make the export with one of:
+  ${exportCommand('web')}
+  ${exportCommand('ios')}
+  ${exportCommand('android')}
 `
 
 /** Runs one command line. It writes nothing: `bin.ts` writes the result. */
@@ -55,6 +66,7 @@ function check(args: readonly string[]): CliResult {
   let dist: string | undefined
   let top: number | undefined
   let budget: number | undefined
+  let platform: Platform | undefined
   let json = false
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string
@@ -73,6 +85,14 @@ function check(args: readonly string[]): CliResult {
         )
       }
       budget = size
+    } else if (name === '--platform') {
+      const value = inline ?? args[++i]
+      platform = PLATFORMS.find((p) => p === value)
+      if (!platform) {
+        return usageError(
+          '--platform needs web, ios or android, such as "--platform ios".',
+        )
+      }
     } else if (arg === '--json') {
       json = true
     } else if (arg.startsWith('-')) {
@@ -89,7 +109,9 @@ function check(args: readonly string[]): CliResult {
   }
 
   try {
-    const report = buildReport(readExport(dist ?? 'dist'), { budget })
+    const folder = dist ?? 'dist'
+    const graph = readExport(folder, platform ?? onlyPlatform(folder))
+    const report = buildReport(graph, { budget })
     const stdout = json
       ? formatJson(report, { top })
       : formatText(report, { top })
@@ -98,6 +120,21 @@ function check(args: readonly string[]): CliResult {
     if (error instanceof DeadwoodError) return usageError(error.message)
     throw error
   }
+}
+
+function onlyPlatform(dist: string): Platform {
+  const [first, ...others] = platformsOf(dist)
+  if (!first) {
+    throw new DeadwoodError(
+      `${dist} has no bundles in _expo/static/js. Make an export: \`${exportCommand('web')}\`. For ios and android, run "deadwood help".`,
+    )
+  }
+  if (others.length > 0) {
+    throw new DeadwoodError(
+      `${dist} has more than one platform: ${[first, ...others].join(', ')}. Choose one, such as "--platform ${first}".`,
+    )
+  }
+  return first
 }
 
 function usageError(message: string): CliResult {

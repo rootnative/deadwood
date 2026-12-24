@@ -7,6 +7,11 @@ import { DeadwoodError } from '../errors'
 import { packageOf } from './package-of'
 import type { Asset, Bundle, ExportGraph, Module } from './types'
 
+export const PLATFORMS = ['web', 'ios', 'android'] as const
+export type Platform = (typeof PLATFORMS)[number]
+
+const BUNDLES = '_expo/static/js'
+
 interface IndexMap {
   sections?: {
     offset: { line: number; column: number }
@@ -27,6 +32,17 @@ const REGISTER_ASSET =
 
 const gzipSize = (data: Buffer) => gzipSync(data, { level: 6 }).length
 
+/** The command that makes an export that deadwood can read. */
+export const exportCommand = (platform: string) =>
+  `npx expo export --platform ${platform} --source-maps${platform === 'web' ? '' : ' --no-bytecode'}`
+
+/** The platforms that have a bundle in the export, also as Hermes bytecode. */
+export function platformsOf(dist: string): Platform[] {
+  return PLATFORMS.filter((platform) =>
+    filesIn(join(dist, BUNDLES, platform)).some((n) => /\.(?:js|hbc)$/.test(n)),
+  )
+}
+
 /**
  * Reads the module graph of one platform of an `expo export --source-maps`.
  * Each source map of Metro is an index map with one section for each
@@ -34,17 +50,15 @@ const gzipSize = (data: Buffer) => gzipSync(data, { level: 6 }).length
  * end of the module gives its id and its dependencies.
  */
 export function readExport(dist: string, platform = 'web'): ExportGraph {
-  const folder = `/_expo/static/js/${platform}`
+  const folder = `/${BUNDLES}/${platform}`
   const dir = join(dist, folder)
-  const names = isFolder(dir)
-    ? readdirSync(dir)
-        .filter((n) => n.endsWith('.js'))
-        .sort()
-    : []
+  const files = filesIn(dir)
+  const names = files.filter((n) => n.endsWith('.js')).sort()
   if (names.length === 0) {
-    throw new DeadwoodError(
-      `${dist} has no ${platform} bundles in ${folder.slice(1)}. Run \`expo export --platform ${platform} --source-maps\`, and give its output folder.`,
-    )
+    const cause = files.some((n) => n.endsWith('.hbc'))
+      ? `The ${platform} bundle in ${dist} is Hermes bytecode, which deadwood can't read. Export it with \`--no-bytecode\``
+      : `${dist} has no ${platform} bundles in ${folder.slice(1)}. Make an export`
+    throw new DeadwoodError(`${cause}: \`${exportCommand(platform)}\`.`)
   }
 
   const graph: ExportGraph = {
@@ -321,6 +335,10 @@ function readMap(file: string): IndexMap {
   } catch {
     throw new DeadwoodError(`${file} isn't a source map in JSON.`)
   }
+}
+
+function filesIn(dir: string): string[] {
+  return isFolder(dir) ? readdirSync(dir) : []
 }
 
 function isFolder(path: string) {

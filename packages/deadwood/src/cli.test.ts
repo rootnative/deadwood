@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, renameSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -32,6 +32,10 @@ describe('run', () => {
       expect(result.stdout).toContain('deadwood check [dist]')
       expect(result.stdout).toContain('--budget <size>')
       expect(result.stdout).toContain('--json')
+      expect(result.stdout).toContain('--platform <name>')
+      expect(result.stdout).toContain(
+        'npx expo export --platform ios --source-maps --no-bytecode',
+      )
     },
   )
 
@@ -222,7 +226,7 @@ describe('run check', () => {
 
     expect(result.code).toBe(2)
     expect(result.stdout).toBe('')
-    expect(result.stderr).toMatch(/^deadwood: .* has no web bundles/)
+    expect(result.stderr).toMatch(/^deadwood: .* has no bundles/)
   })
 
   it('gives exit code 1 when the heaviest page is over the budget', () => {
@@ -300,6 +304,9 @@ describe('run check', () => {
     [['--budget', '900'], '--budget needs a size with a unit'],
     [['--budget=0kb'], '--budget needs a size with a unit'],
     [['--budget', '--json'], '--budget needs a size with a unit'],
+    [['--platform'], '--platform needs web, ios or android'],
+    [['--platform', 'windows'], '--platform needs web, ios or android'],
+    [['--platform='], '--platform needs web, ios or android'],
     [['--tpo', '3'], '"--tpo" isn\'t an option of check'],
     [['-x'], '"-x" isn\'t an option of check'],
     [['dist', 'build'], 'it got two folders: dist and build'],
@@ -316,15 +323,89 @@ describe('run check', () => {
 
     expect(result.code).toBe(2)
     expect(result.stdout).toBe('')
-    expect(result.stderr).toMatch(/^deadwood: .* has no web bundles/)
+    expect(result.stderr).toMatch(/^deadwood: .* has no bundles/)
     expect(result.stderr).toContain('expo export --platform web --source-maps')
   })
+
+  const writeFor = (platform: string) =>
+    writeExport(dist, {
+      platform,
+      bundles: [
+        {
+          name: 'index',
+          modules: [{ id: 1, path: `/app/${platform}.tsx` }],
+          roots: [1],
+        },
+      ],
+    })
+
+  it.each(['web', 'ios', 'android'])(
+    'reads the one platform of the folder: %s',
+    (platform) => {
+      writeFor(platform)
+      const result = run(['check', dist])
+
+      expect(result).toMatchObject({ code: 0, stderr: '' })
+      expect(result.stdout).toMatch(new RegExp(`^${platform} export,`))
+      expect(run(['check', dist, '--platform', platform])).toEqual(result)
+    },
+  )
+
+  it('asks for --platform when the folder has two platforms', () => {
+    writeFor('ios')
+    writeFor('android')
+    const result = run(['check', dist])
+
+    expect(result).toMatchObject({ code: 2, stdout: '' })
+    expect(result.stderr).toContain(
+      'has more than one platform: ios, android. Choose one, such as "--platform ios".',
+    )
+  })
+
+  it.each([[['--platform', 'android']], [['--platform=android']]])(
+    'reads the platform of %j from a folder with two',
+    (option) => {
+      writeFor('ios')
+      writeFor('android')
+      const result = run(['check', dist, ...option])
+
+      expect(result.code).toBe(0)
+      expect(result.stdout).toMatch(/^android export,/)
+    },
+  )
+
+  it('gives exit code 2 and the command for a platform that the folder does not have', () => {
+    writeFor('web')
+    const result = run(['check', dist, '--platform', 'ios'])
+
+    expect(result).toMatchObject({ code: 2, stdout: '' })
+    expect(result.stderr).toContain('has no ios bundles')
+    expect(result.stderr).toContain(
+      'expo export --platform ios --source-maps --no-bytecode',
+    )
+  })
+
+  it.each([[[]], [['--platform', 'android']]])(
+    'names --no-bytecode for an export of Hermes bytecode, with %j',
+    (option) => {
+      const { files } = writeFor('android')
+      const file = join(dist, files.index ?? '')
+      renameSync(file, file.replace(/\.js$/, '.hbc'))
+      const result = run(['check', dist, ...option])
+
+      expect(result).toMatchObject({ code: 2, stdout: '' })
+      expect(result.stderr).toContain('is Hermes bytecode')
+      expect(result.stderr).toContain(
+        'expo export --platform android --source-maps --no-bytecode',
+      )
+    },
+  )
 
   it('reads the folder `dist` when the command line has no folder', () => {
     const result = run(['check'])
 
     // The tests run in the package folder, which has no export in `dist`.
     expect(result.code).toBe(2)
-    expect(result.stderr).toMatch(/^deadwood: dist has no web bundles/)
+    expect(result.stderr).toMatch(/^deadwood: dist has no bundles/)
   })
 })
