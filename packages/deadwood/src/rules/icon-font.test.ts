@@ -51,6 +51,7 @@ interface AppOptions {
   glyphs?: string[]
   filler?: number
   fontBytes?: number
+  platform?: string
 }
 
 /**
@@ -60,6 +61,7 @@ interface AppOptions {
  */
 function readApp(options: AppOptions): ExportGraph {
   const spec: ExportSpec = {
+    platform: options.platform,
     bundles: [
       {
         name: 'entry',
@@ -101,7 +103,7 @@ function readApp(options: AppOptions): ExportGraph {
     ],
   }
   writeExport(dist, spec)
-  return readExport(dist)
+  return readExport(dist, options.platform)
 }
 
 const check = (graph: ExportGraph): Finding[] => runRules(graph, [iconFont])
@@ -296,6 +298,19 @@ describe('icon-font', () => {
     expect(saving).toBeGreaterThan(0)
     expect(saving).toBeLessThan(10 * 1024)
     expect(check(graph)).toEqual([])
+  })
+
+  it.each([
+    [`<Icon name="home" />`, 'Draw the icon as an SVG path'],
+    [
+      `<Icon name="home" />\n<Icon name="close" />`,
+      'Draw the 2 icons as SVG paths',
+    ],
+  ])('names the SVG library that iOS and Android need', (layout, fix) => {
+    const native = check(readApp({ layout, platform: 'ios' }))
+
+    expect(native[0]?.fix).toBe(`${fix} with react-native-svg.`)
+    expect(check(readApp({ layout }))[0]?.fix).toBe(`${fix}.`)
   })
 
   it('finds nothing when it finds no glyph name', () => {

@@ -22,8 +22,9 @@ and also the glyph map and the code that only the icon set uses.
 ## How it works
 
 deadwood reads the output of `expo export --source-maps`: the bundles, their
-source maps and the assets. It needs no native build, no network and no AI.
-The same export always gives the same result, so you can run it in CI.
+source maps and the assets. It reads exports for the web, iOS and Android. It
+needs no native build, no network and no AI. The same export always gives the
+same result, so you can run it in CI.
 
 ## Usage
 
@@ -71,8 +72,9 @@ Heaviest: 3 of 52
 | Option | What it does |
 | --- | --- |
 | `--top <number>` | Lists this number of the heaviest items. The default is 10. deadwood always prints all the findings. |
+| `--platform <name>` | Reads `web`, `ios` or `android`. You need it only when the folder has more than one of them. |
 | `--json` | Prints the report as JSON for a program or an AI agent. The sizes are in bytes, and the JSON has all the findings and all the items. |
-| `--budget <size>` | Gives exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. For an export with no HTML page, the size is the total. |
+| `--budget <size>` | Gives exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. When the export has no HTML page, as on iOS and Android, it measures the total. |
 
 Use `--budget` to stop a CI job when a page becomes too heavy:
 
@@ -88,7 +90,31 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 | --- | --- |
 | 0 | The command was successful. |
 | 1 | The export is over the budget. A finding doesn't change the exit code. |
-| 2 | The command line is wrong, or the folder has no export with source maps. |
+| 2 | The command line is wrong, or deadwood can't read the export. For example, it has no source maps. |
+
+### iOS and Android
+
+Add `--no-bytecode` to the export. deadwood reads JavaScript, and can't read
+Hermes bytecode:
+
+```bash
+npx expo export --platform ios --source-maps --no-bytecode
+deadwood check dist
+```
+
+Use `--platform android` in the same way. When the folder has more than one
+platform, choose one: `deadwood check dist --platform ios`.
+
+Three things are different from the web:
+
+- The JavaScript sizes are from before Hermes compiles the code. The app
+  ships bytecode, which can be larger: in our test app, it was about two
+  times the size after gzip. Use the sizes to compare, not as the download
+  size of the app.
+- There are no pages, so `--budget` measures the total: the bundle and all
+  the assets.
+- An image counts in all its scales (`@2x`, `@3x`), because a store build
+  has all of them.
 
 ## Rules
 
@@ -105,10 +131,9 @@ Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.
 
 ## Status
 
-deadwood is in development, and it isn't on npm yet. `check` reads a web
-export, runs the rules and lists what is heavy. More rules, and the
-exports for iOS and Android, come next. Watch this repository for the
-first release.
+deadwood is in development, and it isn't on npm yet. `check` reads an
+export for the web, iOS or Android, runs the rules and lists what is heavy.
+Watch this repository for the first release.
 
 To try it now, build it from the source:
 

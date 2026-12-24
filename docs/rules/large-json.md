@@ -18,14 +18,17 @@ first load:
 
 - On the web, a bundle that an HTML page loads with a script tag. A route
   bundle that loads later doesn't count.
-- In an export with no HTML page, all of the bundles.
+- In a web export with no HTML page, all of the bundles.
+- On iOS and Android, the one bundle of the app. It also has the modules
+  that you load with `import()`.
 
 ## How to fix it
 
 Do one of these:
 
-- Import the file where the app needs it, with `import()`. Metro then puts
-  it in a bundle of its own, which loads on demand.
+- On the web, import the file where the app needs it, with `import()`.
+  Metro then puts it in a bundle of its own, which loads on demand. On iOS
+  and Android, this doesn't help: the file stays in the one bundle.
 - Put the file in a folder that the server sends as it is, and load it
   with `fetch()`.
 - Keep only the part of the data that the first screen needs in the

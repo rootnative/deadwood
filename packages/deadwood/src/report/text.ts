@@ -8,11 +8,14 @@ export interface TextOptions {
 
 const MAX_PAGES = 10
 const ARROW = ' → '
+const BYTECODE_NOTE =
+  'The JavaScript is measured before Hermes compiles it. The app ships bytecode, which can be larger.'
 
 /** The report as text for a person. All sizes are gzip sizes. */
 export function formatText(report: Report, options: TextOptions = {}): string {
   const lines = [
     `${report.platform} export, sizes after gzip`,
+    ...(report.platform === 'web' ? [] : [BYTECODE_NOTE]),
     '',
     `Total  ${kb(report.total.gzip)}  ${counted(report.bundles, 'bundle')}, ${counted(report.assets, 'asset')}`,
   ]

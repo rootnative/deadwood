@@ -139,4 +139,27 @@ describe('large-json', () => {
 
     expect(check(graph)).toEqual([])
   })
+
+  it.each(['ios', 'android'])(
+    'gives no import() as the fix on %s, where it stays in the one bundle',
+    (platform) => {
+      writeExport(dist, {
+        platform,
+        bundles: [
+          {
+            name: 'index',
+            modules: [
+              { id: 1, path: '/app/index.tsx', deps: [2] },
+              { id: 2, path: '/data/table.json', padding: 40_000 },
+            ],
+            roots: [1],
+          },
+        ],
+      })
+      const [found] = check(readExport(dist, platform))
+
+      expect(found?.subject).toBe('/data/table.json')
+      expect(found?.fix).toBe('Load it when the app needs it, with fetch().')
+    },
+  )
 })

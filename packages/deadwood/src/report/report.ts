@@ -67,7 +67,7 @@ export interface PageWeight extends Size {
 
 export interface Item extends Size {
   kind: 'package' | 'asset' | 'app'
-  /** The name of the package, the path of the asset in the export, or `app`. */
+  /** The name of the package, the `path` of the asset, or `app`. */
   name: string
   /** The part of the gzip size of the export, from 0 to 1. */
   share: number

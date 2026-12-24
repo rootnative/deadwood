@@ -29,6 +29,10 @@ deadwood reports an icon font when all of these are true:
    the web.
 3. Remove the import of the icon set.
 
+On iOS and Android, an SVG path needs `react-native-svg`. When your app
+doesn't have it yet, it adds its own weight, so the real saving is smaller.
+deadwood doesn't count that weight.
+
 Sometimes a library draws an icon of its own, such as a `close` icon on a
 search field. The JSON output gives these names in `fromPackages`. Look for
 an option of the library that takes your own icon.

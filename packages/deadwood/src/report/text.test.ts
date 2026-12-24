@@ -142,6 +142,25 @@ describe('formatText', () => {
     )
   })
 
+  it.each(['ios', 'android'])(
+    'says that the JavaScript of %s is not the bytecode',
+    (platform) => {
+      const text = formatText({ ...REPORT, platform, pages: [], items: [] })
+
+      expect(text).toBe(
+        [
+          `${platform} export, sizes after gzip`,
+          'The JavaScript is measured before Hermes compiles it. The app ships bytecode, which can be larger.',
+          '',
+          'Total  1,272 KB  7 bundles 682 KB, 13 assets 590 KB',
+          '',
+          'No findings from 1 rule.',
+          '',
+        ].join('\n'),
+      )
+    },
+  )
+
   it('prints each finding with its chain, its fix and its link', () => {
     const lines = formatText({
       ...REPORT,

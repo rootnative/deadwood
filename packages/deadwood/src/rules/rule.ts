@@ -23,7 +23,7 @@ export interface Rule {
 
 /** What a rule gives for one problem. `runRules` adds the id and the link. */
 export interface RuleFinding {
-  /** The path of an asset or a module in the export, or the name of a package. */
+  /** The path of an asset or a module, or the name of a package. */
   subject: string
   /** The size of the subject now. */
   size: Size

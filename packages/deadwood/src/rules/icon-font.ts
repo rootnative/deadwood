@@ -34,6 +34,8 @@ export const iconFont: Rule = {
   title: 'An icon font where the app draws a few of the glyphs',
   docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
   check(context) {
+    const library =
+      context.graph.platform === 'web' ? '' : ' with react-native-svg'
     const findings: RuleFinding[] = []
     for (const asset of context.graph.assets.values()) {
       if (!FONT.test(asset.path)) continue
@@ -70,8 +72,8 @@ export const iconFont: Rule = {
             chain: context.chain([set.id]),
             fix:
               names.size === 1
-                ? 'Draw the icon as an SVG path.'
-                : `Draw the ${grouped(names.size)} icons as SVG paths.`,
+                ? `Draw the icon as an SVG path${library}.`
+                : `Draw the ${grouped(names.size)} icons as SVG paths${library}.`,
             saving,
             removes: gone,
             data: {

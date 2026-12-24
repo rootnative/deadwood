@@ -32,6 +32,8 @@ Usage:
 Options of check:
   --budget <size>         Give exit code 1 when the heaviest page is above
                           this size after gzip, such as 900kb or 1.5mb.
+                          With no page, as on iOS and Android, it
+                          measures the total.
   --platform <name>       web, ios or android. You need it only when the
                           folder has more than one of them.
   --json                  Print JSON for a program or an AI agent.

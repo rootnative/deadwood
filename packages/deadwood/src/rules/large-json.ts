@@ -23,6 +23,11 @@ export const largeJson: Rule = {
       }
     }
 
+    // Metro makes one bundle for iOS or Android, also for an import().
+    const fix =
+      graph.platform === 'web'
+        ? 'Load it when the app needs it, with import() or fetch().'
+        : 'Load it when the app needs it, with fetch().'
     const findings: RuleFinding[] = []
     for (const module of graph.modules.values()) {
       if (!module.path.endsWith('.json') || module.gzip <= MAX_GZIP) continue
@@ -32,7 +37,7 @@ export const largeJson: Rule = {
         size: { bytes: module.bytes, gzip: module.gzip },
         message: 'a JSON module that the app loads at start',
         chain: context.chain([module.id]),
-        fix: 'Load it when the app needs it, with import() or fetch().',
+        fix,
         saving: { bytes: module.bytes, gzip: module.gzip },
         data: {
           bundle: module.bundle,

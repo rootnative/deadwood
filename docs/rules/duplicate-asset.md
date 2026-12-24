@@ -13,6 +13,10 @@ duplicate-asset  12 KB  logo.png: the same file is also at node_modules/ui-kit/a
 ```
 
 deadwood compares the bytes of each asset file (SHA-256), not the names.
+On iOS and Android, an export keeps one file for two copies with the same
+bytes. A store build has both copies, in each scale, so deadwood counts
+both.
+
 The subject is the first copy by path. The message gives the paths of the
 other copies, as files of your project. The chain is the import of the
 second copy.
@@ -38,4 +42,4 @@ The finding has these fields in `data`:
 
 | Field | What it is |
 | --- | --- |
-| `copies` | Each copy, in order of its path: its `path` in the export and its import `chain` |
+| `copies` | Each copy, in order of its path: its `path` and its import `chain`. On the web, `path` is the file in the export. On iOS and Android, it's the path of the source, because the files in the export have no name |

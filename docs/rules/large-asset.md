@@ -20,6 +20,11 @@ these fixes:
 - When the long side is over 3,000 px: scale it down to 3,000 px.
 - When the file is a PNG or a JPEG: convert it to WebP.
 
+On iOS and Android, an image can have a file for each scale, such as
+`photo@2x.png` and `photo@3x.png`. deadwood adds the sizes of these files:
+the 100 KB limit and the saving are for all of them together. The message
+gives the pixels of the largest one.
+
 When both can apply, deadwood gives the fix with the larger saving. It
 reports an image when the fix saves 10 KB or more.
 
@@ -59,6 +64,6 @@ The finding has these fields in `data`:
 
 | Field | What it is |
 | --- | --- |
-| `format` | `png`, `jpeg`, `gif`, `webp` or `avif`, from the header of the file |
+| `format` | `png`, `jpeg`, `gif`, `webp` or `avif`, from the header of the file. With more than one scale, the three fields are for the largest one |
 | `width` | The width in pixels |
 | `height` | The height in pixels |
