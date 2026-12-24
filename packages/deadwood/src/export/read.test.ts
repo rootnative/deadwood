@@ -216,6 +216,33 @@ describe('readExport', () => {
     })
   })
 
+  it('skips a string that names a folder of the export', () => {
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/app/a.ts',
+              body: 'm.exports=["/assets/images","/assets/images/"]',
+            },
+            {
+              id: 2,
+              path: '/assets/images/logo.png',
+              asset: { path: '/assets/images/logo.d1ea.png', bytes: 300 },
+            },
+          ],
+        },
+      ],
+    })
+    const graph = readExport(dist)
+
+    expect(graph.modules.get(1)?.assets).toEqual([])
+    expect([...graph.assets.keys()]).toEqual(['/assets/images/logo.d1ea.png'])
+    expect(graph.problems).toEqual([])
+  })
+
   it('reports a module id that two bundles have', () => {
     writeExport(dist, {
       bundles: [

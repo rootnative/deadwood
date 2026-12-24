@@ -152,9 +152,7 @@ function readBundle(
       asyncDeps: deps?.asyncDeps ?? [],
       source: start.source,
       code: moduleCode,
-      assets: [
-        ...new Set([...moduleCode.matchAll(ASSET_PATH)].map((m) => m[1] ?? '')),
-      ],
+      assets: assetPaths(graph.dist, moduleCode),
     }
     const twin = graph.modules.get(id)
     if (twin)
@@ -221,6 +219,12 @@ function findMissingDependencies(graph: ExportGraph) {
       }
     }
   }
+}
+
+function assetPaths(dist: string, code: string): string[] {
+  const paths = new Set([...code.matchAll(ASSET_PATH)].map((m) => m[1] ?? ''))
+  // App code can hold a plain string that names a folder, such as "/assets/images".
+  return [...paths].filter((path) => !isFolder(join(dist, path)))
 }
 
 function readAssets(graph: ExportGraph) {
