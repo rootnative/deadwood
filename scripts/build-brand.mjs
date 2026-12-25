@@ -243,6 +243,11 @@ const outputs = {
     tones: LIGHT,
     size: 512,
   }),
+  'deadwood-mark-dark.png': renderPng({
+    shapes: MARK_SHAPES,
+    tones: DARK,
+    size: 512,
+  }),
 }
 
 mkdirSync(BRAND_DIR, { recursive: true })
