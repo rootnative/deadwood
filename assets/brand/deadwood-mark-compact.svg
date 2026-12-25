@@ -1,0 +1,7 @@
+<!-- Fewer shapes, for a favicon and for sizes below 24 px. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-label="deadwood">
+  <title>deadwood</title>
+  <path d="M 8 43 C 8 50 7 54 3 58 C 16 63.5 48 63.5 61 58 C 57 54 56 50 56 43 Z" fill="#5d4037" />
+  <path d="M 8 43 C 8 38.0293 18.744799999999998 34 32 34 C 45.2552 34 56 38.0293 56 43 C 56 47.9707 45.2552 52 32 52 C 18.744799999999998 52 8 47.9707 8 43 Z" fill="#d7b899" />
+  <path d="M 28 44 C 16 20 30 3 58 2 C 61 26 51 38 34 37 C 33 40 33 42 33 44 Z" fill="#8bc34a" />
+</svg>

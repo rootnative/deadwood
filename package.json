@@ -17,6 +17,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,cjs,mjs,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,cjs,mjs,json}\"",
+    "build:brand": "node scripts/build-brand.mjs",
     "clean": "turbo run clean"
   },
   "devDependencies": {
