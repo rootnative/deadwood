@@ -1,6 +1,13 @@
-# deadwood
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/deadwood-mark-dark.svg" />
+    <img src="assets/brand/deadwood-mark.png" alt="deadwood logo" width="112" height="112" />
+  </picture>
+</p>
 
-Chop the dead code to make the codebase eco friendly.
+<h1 align="center">deadwood</h1>
+
+<p align="center">Chop the dead code to make the codebase eco friendly.</p>
 
 deadwood finds the code and assets that a React Native or Expo app ships but
 doesn't use. For each finding, it tells you:
