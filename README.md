@@ -35,12 +35,16 @@ same result, so you can run it in CI.
 
 ## Usage
 
+You need Node.js 22.13 or later, and an app that you can export with the Expo
+CLI. We test deadwood with Expo SDK 57, 58 and 59. It can't read the output of
+`npx react-native bundle` yet.
+
 Make an export of the web app with source maps. Then run `check` on its
 folder:
 
 ```bash
 npx expo export --platform web --source-maps
-deadwood check dist --top 3
+npx @rootnative/deadwood check dist --top 3
 ```
 
 ```text
@@ -89,7 +93,7 @@ Heaviest: 3 of 52
 Use `--budget` to stop a CI job when a page becomes too heavy:
 
 ```bash
-deadwood check dist --budget 900kb
+npx @rootnative/deadwood check dist --budget 900kb
 ```
 
 ```text
@@ -109,11 +113,11 @@ Hermes bytecode:
 
 ```bash
 npx expo export --platform ios --source-maps --no-bytecode
-deadwood check dist
+npx @rootnative/deadwood check dist
 ```
 
 Use `--platform android` in the same way. When the folder has more than one
-platform, choose one: `deadwood check dist --platform ios`.
+platform, choose one with `--platform ios`.
 
 Three things are different from the web:
 
@@ -141,11 +145,16 @@ Three things are different from the web:
 
 ## Status
 
-deadwood is in development, and it isn't on npm yet. `check` reads an
-export for the web, iOS or Android, runs the rules and lists what is heavy.
-Watch this repository for the first release.
+deadwood is in alpha. The output and the options can change between versions.
 
-To try it now, build it from the source:
+Is a finding wrong, or does deadwood miss something?
+[Open an issue](https://github.com/rootnative/deadwood/issues) with the
+finding, your Expo SDK and the platform. The report shows file paths and
+package names of your app, so remove the private ones first.
+
+## Contributing
+
+To run deadwood from the source:
 
 ```bash
 git clone https://github.com/rootnative/deadwood.git
@@ -154,8 +163,6 @@ pnpm install
 pnpm run build
 node packages/deadwood/dist/bin.js check <path to your dist folder>
 ```
-
-## Contributing
 
 Each check is a rule: one file in `packages/deadwood/src/rules/`, its tests
 next to it, and its page in `docs/rules/`. The tests make a small export
