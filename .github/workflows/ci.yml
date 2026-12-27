@@ -61,6 +61,11 @@ jobs:
       - name: Run the built CLI
         run: node packages/deadwood/dist/bin.js version
 
+      # The release runs this check too. Here, a missing file shows up in the
+      # commit that loses it.
+      - name: Check the package
+        run: node scripts/check-pack.mjs
+
   test:
     name: Test (windows-latest)
     # deadwood reads the files of an export, so path code that works on one
