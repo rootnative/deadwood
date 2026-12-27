@@ -7,9 +7,19 @@
 // cut face are necessary: without them the stump looks like a plant pot.
 //
 // The PNG comes from the small renderer in this file. An external tool such as
-// macOS QuickLook adds a white background, so the PNG is not transparent.
+// macOS QuickLook adds a white background, so the PNG is not transparent. Only
+// the social card comes from QuickLook: it has text, and a background of its
+// own.
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
@@ -226,6 +236,149 @@ function encodePng(rgba, size) {
   ])
 }
 
+// The picture of the home page: `MaterialDesignIcons.ttf` as a cut trunk. Each
+// dot is a glyph, in the order of the font, from the centre to the bark. The
+// numbers are the places of the 26 glyphs that a real app draws.
+const TRUNK_SIZE = 600
+const TRUNK_RINGS = 49
+const GLYPHS = 7448
+const DRAWN = [
+  4, 53, 59, 69, 77, 84, 284, 289, 300, 311, 320, 342, 676, 700, 841, 972, 1045,
+  1428, 1439, 1448, 1580, 1857, 2703, 3767, 3929, 4726,
+]
+
+const round = (value) => Number(value.toFixed(3))
+
+// The wood is quiet, so that the eye finds the green dots first.
+const TRUNK_LIGHT = {
+  cut: '#d7b899',
+  ring: '#a47e5f',
+  bark: '#5d4037',
+  leaf: LIGHT.leafShade,
+}
+const TRUNK_DARK = {
+  cut: '#6b574a',
+  ring: '#94745a',
+  bark: '#8d6e63',
+  leaf: DARK.leafLit,
+}
+
+function trunk(tones, { animate = false } = {}) {
+  const step = 5.95
+  const rings = []
+  let first = 0
+  for (let i = 1; i <= TRUNK_RINGS; i++) {
+    const dots = 6 * i + 2
+    // A real trunk grows more on one side, so the inner rings aren't centred.
+    const shift = 1 - i / TRUNK_RINGS
+    rings.push({
+      first,
+      dots,
+      cx: TRUNK_SIZE / 2 - 34 * shift,
+      cy: TRUNK_SIZE / 2 + 20 * shift,
+      r: step * i,
+      // With the same start angle, the first dots of the rings make a line.
+      turn: (i * 137.5) % 360,
+      tone: i > TRUNK_RINGS - 2 ? 'bark' : i % 6 === 0 ? 'ring' : 'cut',
+    })
+    first += dots
+  }
+  if (first !== GLYPHS) throw new Error(`The rings have ${first} dots.`)
+
+  const dotted = rings.map(({ dots, cx, cy, r, turn, tone }) => {
+    const [x, y] = [round(cx), round(cy)]
+    const gap = ((2 * Math.PI * r) / dots).toFixed(4)
+    return `  <circle cx="${x}" cy="${y}" r="${round(r)}" transform="rotate(${turn} ${x} ${y})" stroke="${tones[tone]}" stroke-dasharray="0 ${gap}" />`
+  })
+  const leaves = DRAWN.map((glyph, index) => {
+    const ring = rings.findLast((r) => r.first <= glyph)
+    const angle =
+      (ring.turn * Math.PI) / 180 +
+      ((glyph - ring.first) / ring.dots) * 2 * Math.PI
+    const x = round(ring.cx + ring.r * Math.cos(angle))
+    const y = round(ring.cy + ring.r * Math.sin(angle))
+    const delay = animate
+      ? ` style="animation-delay:${300 + index * 45}ms"`
+      : ''
+    return `  <circle cx="${x}" cy="${y}" r="5"${delay} />`
+  })
+  return [
+    '<g fill="none" stroke-width="3.7" stroke-linecap="round">',
+    ...dotted,
+    '</g>',
+    `<g class="leaf" fill="${tones.leaf}">`,
+    ...leaves,
+    '</g>',
+  ]
+}
+
+function trunkSvg(tones) {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${TRUNK_SIZE}" height="${TRUNK_SIZE}" viewBox="0 0 ${TRUNK_SIZE} ${TRUNK_SIZE}">`,
+    '<style>@media (prefers-reduced-motion: no-preference) { .leaf circle { animation: grow 0.5s ease-out backwards; transform-box: fill-box; transform-origin: center } } @keyframes grow { from { transform: scale(0) } }</style>',
+    ...trunk(tones, { animate: true }),
+    '</svg>',
+    '',
+  ].join('\n')
+}
+
+const CARD = { width: 1200, height: 630 }
+const CARD_FONT =
+  "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+
+function cardSvg({ height = CARD.height } = {}) {
+  const { width } = CARD
+  const text = (y, size, weight, fill, value, spacing = 0) =>
+    `    <text x="88" y="${y}" font-family="${CARD_FONT}" font-size="${size}" font-weight="${weight}" letter-spacing="${spacing}" fill="${fill}">${value}</text>`
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `  <rect width="${width}" height="${height}" fill="#0c0a09" />`,
+    `  <g transform="translate(0 ${(height - CARD.height) / 2})">`,
+    '    <g transform="translate(594 18) scale(0.98)">',
+    ...trunk(TRUNK_DARK),
+    '    </g>',
+    '    <g transform="translate(82 82) scale(1.75)">',
+    ...MARK_SHAPES.map(
+      (s) => `      <path d="${pathData(s.path)}" fill="${DARK[s.tone]}" />`,
+    ),
+    '    </g>',
+    text(316, 96, 800, '#fafafa', 'deadwood', -3),
+    text(376, 32, 500, '#d6d3d1', 'Finds the code and assets that'),
+    text(420, 32, 500, '#d6d3d1', 'your React Native or Expo app'),
+    text(464, 32, 500, '#d6d3d1', 'ships but never uses'),
+    text(540, 25, 500, '#a8a29e', '@rootnative/deadwood', 0.3),
+    `    <rect y="${CARD.height - 5}" width="${width}" height="5" fill="${DARK.leafShade}" />`,
+    '  </g>',
+    '</svg>',
+    '',
+  ].join('\n')
+}
+
+// QuickLook makes only square images, so the card is the middle of a square.
+// It can return an old image for the same path, so each run has a new folder.
+// The dots make a PNG two times as large as this JPEG.
+function renderCard() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'deadwood-card-'))
+  try {
+    const svg = path.join(dir, 'card.svg')
+    const jpg = path.join(dir, 'card.jpg')
+    writeFileSync(svg, cardSvg({ height: CARD.width }))
+    const quiet = { stdio: 'ignore' }
+    execFileSync(
+      'qlmanage',
+      ['-t', '-s', String(CARD.width), '-o', dir, svg],
+      quiet,
+    )
+    const crop = ['-c', String(CARD.height), String(CARD.width)]
+    const jpeg = ['-s', 'format', 'jpeg', '-s', 'formatOptions', '90']
+    execFileSync('sips', [...crop, ...jpeg, `${svg}.png`, '--out', jpg], quiet)
+    const image = readFileSync(jpg)
+    return image
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 const DARK_NOTE = 'Lighter tones, for a dark surface.'
 
 const mark = markSvg({ shapes: MARK_SHAPES, tones: LIGHT })
@@ -256,6 +409,14 @@ const outputs = {
     tones: LIGHT,
     size: 180,
   }),
+  'site/static/img/trunk.svg': trunkSvg(TRUNK_LIGHT),
+  'site/static/img/trunk-dark.svg': trunkSvg(TRUNK_DARK),
+}
+
+if (process.platform === 'darwin') {
+  outputs['site/static/img/social-card.jpg'] = renderCard()
+} else {
+  console.warn('Only macOS can make social-card.jpg. The old one stays.')
 }
 
 for (const [name, contents] of Object.entries(outputs)) {

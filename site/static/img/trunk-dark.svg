@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+<style>@media (prefers-reduced-motion: no-preference) { .leaf circle { animation: grow 0.5s ease-out backwards; transform-box: fill-box; transform-origin: center } } @keyframes grow { from { transform: scale(0) } }</style>
+<g fill="none" stroke-width="3.7" stroke-linecap="round">
+  <circle cx="266.694" cy="319.592" r="5.95" transform="rotate(137.5 266.694 319.592)" stroke="#6b574a" stroke-dasharray="0 4.6731" />
+  <circle cx="267.388" cy="319.184" r="11.9" transform="rotate(275 267.388 319.184)" stroke="#6b574a" stroke-dasharray="0 5.3407" />
+  <circle cx="268.082" cy="318.776" r="17.85" transform="rotate(52.5 268.082 318.776)" stroke="#6b574a" stroke-dasharray="0 5.6077" />
+  <circle cx="268.776" cy="318.367" r="23.8" transform="rotate(190 268.776 318.367)" stroke="#6b574a" stroke-dasharray="0 5.7515" />
+  <circle cx="269.469" cy="317.959" r="29.75" transform="rotate(327.5 269.469 317.959)" stroke="#6b574a" stroke-dasharray="0 5.8414" />
+  <circle cx="270.163" cy="317.551" r="35.7" transform="rotate(105 270.163 317.551)" stroke="#94745a" stroke-dasharray="0 5.9029" />
+  <circle cx="270.857" cy="317.143" r="41.65" transform="rotate(242.5 270.857 317.143)" stroke="#6b574a" stroke-dasharray="0 5.9476" />
+  <circle cx="271.551" cy="316.735" r="47.6" transform="rotate(20 271.551 316.735)" stroke="#6b574a" stroke-dasharray="0 5.9816" />
+  <circle cx="272.245" cy="316.327" r="53.55" transform="rotate(157.5 272.245 316.327)" stroke="#6b574a" stroke-dasharray="0 6.0083" />
+  <circle cx="272.939" cy="315.918" r="59.5" transform="rotate(295 272.939 315.918)" stroke="#6b574a" stroke-dasharray="0 6.0298" />
+  <circle cx="273.633" cy="315.51" r="65.45" transform="rotate(72.5 273.633 315.51)" stroke="#6b574a" stroke-dasharray="0 6.0476" />
+  <circle cx="274.327" cy="315.102" r="71.4" transform="rotate(210 274.327 315.102)" stroke="#94745a" stroke-dasharray="0 6.0624" />
+  <circle cx="275.02" cy="314.694" r="77.35" transform="rotate(347.5 275.02 314.694)" stroke="#6b574a" stroke-dasharray="0 6.0751" />
+  <circle cx="275.714" cy="314.286" r="83.3" transform="rotate(125 275.714 314.286)" stroke="#6b574a" stroke-dasharray="0 6.0859" />
+  <circle cx="276.408" cy="313.878" r="89.25" transform="rotate(262.5 276.408 313.878)" stroke="#6b574a" stroke-dasharray="0 6.0954" />
+  <circle cx="277.102" cy="313.469" r="95.2" transform="rotate(40 277.102 313.469)" stroke="#6b574a" stroke-dasharray="0 6.1037" />
+  <circle cx="277.796" cy="313.061" r="101.15" transform="rotate(177.5 277.796 313.061)" stroke="#6b574a" stroke-dasharray="0 6.1110" />
+  <circle cx="278.49" cy="312.653" r="107.1" transform="rotate(315 278.49 312.653)" stroke="#94745a" stroke-dasharray="0 6.1175" />
+  <circle cx="279.184" cy="312.245" r="113.05" transform="rotate(92.5 279.184 312.245)" stroke="#6b574a" stroke-dasharray="0 6.1234" />
+  <circle cx="279.878" cy="311.837" r="119" transform="rotate(230 279.878 311.837)" stroke="#6b574a" stroke-dasharray="0 6.1287" />
+  <circle cx="280.571" cy="311.429" r="124.95" transform="rotate(7.5 280.571 311.429)" stroke="#6b574a" stroke-dasharray="0 6.1335" />
+  <circle cx="281.265" cy="311.02" r="130.9" transform="rotate(145 281.265 311.02)" stroke="#6b574a" stroke-dasharray="0 6.1378" />
+  <circle cx="281.959" cy="310.612" r="136.85" transform="rotate(282.5 281.959 310.612)" stroke="#6b574a" stroke-dasharray="0 6.1418" />
+  <circle cx="282.653" cy="310.204" r="142.8" transform="rotate(60 282.653 310.204)" stroke="#94745a" stroke-dasharray="0 6.1455" />
+  <circle cx="283.347" cy="309.796" r="148.75" transform="rotate(197.5 283.347 309.796)" stroke="#6b574a" stroke-dasharray="0 6.1488" />
+  <circle cx="284.041" cy="309.388" r="154.7" transform="rotate(335 284.041 309.388)" stroke="#6b574a" stroke-dasharray="0 6.1520" />
+  <circle cx="284.735" cy="308.98" r="160.65" transform="rotate(112.5 284.735 308.98)" stroke="#6b574a" stroke-dasharray="0 6.1548" />
+  <circle cx="285.429" cy="308.571" r="166.6" transform="rotate(250 285.429 308.571)" stroke="#6b574a" stroke-dasharray="0 6.1575" />
+  <circle cx="286.122" cy="308.163" r="172.55" transform="rotate(27.5 286.122 308.163)" stroke="#6b574a" stroke-dasharray="0 6.1600" />
+  <circle cx="286.816" cy="307.755" r="178.5" transform="rotate(165 286.816 307.755)" stroke="#94745a" stroke-dasharray="0 6.1624" />
+  <circle cx="287.51" cy="307.347" r="184.45" transform="rotate(302.5 287.51 307.347)" stroke="#6b574a" stroke-dasharray="0 6.1645" />
+  <circle cx="288.204" cy="306.939" r="190.4" transform="rotate(80 288.204 306.939)" stroke="#6b574a" stroke-dasharray="0 6.1666" />
+  <circle cx="288.898" cy="306.531" r="196.35" transform="rotate(217.5 288.898 306.531)" stroke="#6b574a" stroke-dasharray="0 6.1685" />
+  <circle cx="289.592" cy="306.122" r="202.3" transform="rotate(355 289.592 306.122)" stroke="#6b574a" stroke-dasharray="0 6.1703" />
+  <circle cx="290.286" cy="305.714" r="208.25" transform="rotate(132.5 290.286 305.714)" stroke="#6b574a" stroke-dasharray="0 6.1720" />
+  <circle cx="290.98" cy="305.306" r="214.2" transform="rotate(270 290.98 305.306)" stroke="#94745a" stroke-dasharray="0 6.1737" />
+  <circle cx="291.673" cy="304.898" r="220.15" transform="rotate(47.5 291.673 304.898)" stroke="#6b574a" stroke-dasharray="0 6.1752" />
+  <circle cx="292.367" cy="304.49" r="226.1" transform="rotate(185 292.367 304.49)" stroke="#6b574a" stroke-dasharray="0 6.1766" />
+  <circle cx="293.061" cy="304.082" r="232.05" transform="rotate(322.5 293.061 304.082)" stroke="#6b574a" stroke-dasharray="0 6.1780" />
+  <circle cx="293.755" cy="303.673" r="238" transform="rotate(100 293.755 303.673)" stroke="#6b574a" stroke-dasharray="0 6.1793" />
+  <circle cx="294.449" cy="303.265" r="243.95" transform="rotate(237.5 294.449 303.265)" stroke="#6b574a" stroke-dasharray="0 6.1806" />
+  <circle cx="295.143" cy="302.857" r="249.9" transform="rotate(15 295.143 302.857)" stroke="#94745a" stroke-dasharray="0 6.1818" />
+  <circle cx="295.837" cy="302.449" r="255.85" transform="rotate(152.5 295.837 302.449)" stroke="#6b574a" stroke-dasharray="0 6.1829" />
+  <circle cx="296.531" cy="302.041" r="261.8" transform="rotate(290 296.531 302.041)" stroke="#6b574a" stroke-dasharray="0 6.1840" />
+  <circle cx="297.224" cy="301.633" r="267.75" transform="rotate(67.5 297.224 301.633)" stroke="#6b574a" stroke-dasharray="0 6.1850" />
+  <circle cx="297.918" cy="301.224" r="273.7" transform="rotate(205 297.918 301.224)" stroke="#6b574a" stroke-dasharray="0 6.1860" />
+  <circle cx="298.612" cy="300.816" r="279.65" transform="rotate(342.5 298.612 300.816)" stroke="#6b574a" stroke-dasharray="0 6.1869" />
+  <circle cx="299.306" cy="300.408" r="285.6" transform="rotate(120 299.306 300.408)" stroke="#8d6e63" stroke-dasharray="0 6.1879" />
+  <circle cx="300" cy="300" r="291.55" transform="rotate(257.5 300 300)" stroke="#8d6e63" stroke-dasharray="0 6.1887" />
+</g>
+<g class="leaf" fill="#aed581">
+  <circle cx="271.081" cy="315.572" r="5" style="animation-delay:300ms" />
+  <circle cx="291.45" cy="311.134" r="5" style="animation-delay:345ms" />
+  <circle cx="278.689" cy="340.005" r="5" style="animation-delay:390ms" />
+  <circle cx="297.197" cy="307.177" r="5" style="animation-delay:435ms" />
+  <circle cx="280.252" cy="345.686" r="5" style="animation-delay:480ms" />
+  <circle cx="244.378" cy="333.944" r="5" style="animation-delay:525ms" />
+  <circle cx="236.562" cy="356.256" r="5" style="animation-delay:570ms" />
+  <circle cx="303.411" cy="264.814" r="5" style="animation-delay:615ms" />
+  <circle cx="332.241" cy="320.77" r="5" style="animation-delay:660ms" />
+  <circle cx="294.699" cy="371.297" r="5" style="animation-delay:705ms" />
+  <circle cx="242.466" cy="367.023" r="5" style="animation-delay:750ms" />
+  <circle cx="251.179" cy="260.54" r="5" style="animation-delay:795ms" />
+  <circle cx="355.884" cy="273.268" r="5" style="animation-delay:840ms" />
+  <circle cx="311.499" cy="395.94" r="5" style="animation-delay:885ms" />
+  <circle cx="369.358" cy="336.961" r="5" style="animation-delay:930ms" />
+  <circle cx="378.837" cy="350.081" r="5" style="animation-delay:975ms" />
+  <circle cx="258.722" cy="207.393" r="5" style="animation-delay:1020ms" />
+  <circle cx="174.038" cy="386.102" r="5" style="animation-delay:1065ms" />
+  <circle cx="150.957" cy="323.448" r="5" style="animation-delay:1110ms" />
+  <circle cx="157.298" cy="268.984" r="5" style="animation-delay:1155ms" />
+  <circle cx="398.998" cy="239.691" r="5" style="animation-delay:1200ms" />
+  <circle cx="167.446" cy="216.557" r="5" style="animation-delay:1245ms" />
+  <circle cx="182.479" cy="162.924" r="5" style="animation-delay:1290ms" />
+  <circle cx="496.279" cy="275.136" r="5" style="animation-delay:1335ms" />
+  <circle cx="453.959" cy="444.3" r="5" style="animation-delay:1380ms" />
+  <circle cx="307.981" cy="72.512" r="5" style="animation-delay:1425ms" />
+</g>
+</svg>

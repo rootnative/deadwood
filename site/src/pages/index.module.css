@@ -1,0 +1,421 @@
+.landing {
+  --gutter: 24px;
+  --radius: 12px;
+  --surface: var(--ifm-background-color);
+  --fg: var(--ifm-font-color-base);
+  /* Text needs 4.5:1, and the strong leaf has only 4.1:1 on white. */
+  --leaf-text: #44701f;
+
+  overflow-x: clip;
+}
+
+:global(html[data-theme='dark']) .landing {
+  --leaf-text: var(--deadwood-accent);
+}
+
+.landing p a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Hero */
+
+.hero {
+  padding: 72px var(--gutter);
+  border-bottom: 1px solid var(--deadwood-border);
+}
+
+.heroInner,
+.inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: center;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 6px 14px;
+  border: 1px solid var(--deadwood-border);
+  border-radius: 18px;
+  color: var(--fg);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.pillTag {
+  color: var(--leaf-text);
+  font-weight: 600;
+}
+
+.heroTitle {
+  margin: 24px 0 0;
+  font-size: clamp(2.3rem, 5vw, 3.7rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.heroLead {
+  max-width: 35rem;
+  margin: 20px 0 0;
+  color: var(--deadwood-fg-muted);
+  font-size: 1.12rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.primary,
+.primary:hover {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.secondary,
+.secondary:hover {
+  border-color: var(--deadwood-border);
+  color: var(--fg);
+}
+
+.pill:hover,
+.primary:hover,
+.secondary:hover,
+.ruleRow:hover {
+  text-decoration: none;
+}
+
+.pill:hover,
+.secondary:hover {
+  border-color: var(--deadwood-accent-strong);
+  color: var(--fg);
+}
+
+/* The two commands */
+
+.commands {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 28px;
+  border: 1px solid var(--deadwood-border);
+  border-radius: var(--radius);
+  background: var(--deadwood-surface-muted);
+}
+
+.commandLines {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  line-height: 1.8;
+}
+
+.command {
+  display: block;
+  padding: 0 0 0 2ch;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  text-indent: -2ch;
+}
+
+.command::before {
+  content: '$ ';
+  color: var(--leaf-text);
+}
+
+.word {
+  white-space: nowrap;
+}
+
+.copy {
+  align-self: stretch;
+  min-width: 76px;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid var(--deadwood-border);
+  background: none;
+  color: var(--deadwood-fg-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.copy:hover {
+  color: var(--fg);
+}
+
+/* The trunk */
+
+.trunk {
+  margin: 0;
+}
+
+.trunk img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.trunk figcaption {
+  max-width: 27rem;
+  margin: 20px auto 0;
+  color: var(--deadwood-fg-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.trunk strong {
+  color: var(--leaf-text);
+}
+
+.trunk a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Sections */
+
+.section,
+.end {
+  padding: 88px var(--gutter);
+}
+
+.section {
+  border-bottom: 1px solid var(--deadwood-border);
+}
+
+.muted {
+  background: var(--deadwood-surface-muted);
+}
+
+.title,
+.pairTitle {
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.title {
+  font-size: clamp(1.75rem, 3.4vw, 2.4rem);
+}
+
+.pairTitle {
+  font-size: 1.5rem;
+}
+
+.lead {
+  max-width: 44rem;
+  margin: 16px 0 0;
+  color: var(--deadwood-fg-muted);
+  font-size: 1.02rem;
+}
+
+/* Terminal */
+
+.terminal {
+  margin-top: 32px;
+  border: 1px solid var(--deadwood-border);
+  border-radius: var(--radius);
+  background: var(--deadwood-surface-muted);
+  overflow: hidden;
+}
+
+.terminalCommand {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--deadwood-border);
+  font-size: 0.8rem;
+}
+
+.terminalOutput code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.terminalOutput {
+  margin: 0;
+  padding: 18px;
+  border-radius: 0;
+  background: none;
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.pair .terminalOutput {
+  white-space: pre-wrap;
+}
+
+@media (min-width: 1240px) {
+  .inner > .terminal .terminalOutput {
+    font-size: 0.88rem;
+  }
+}
+
+.rule,
+.saving {
+  color: var(--leaf-text);
+}
+
+.rule,
+.heading {
+  font-weight: 500;
+}
+
+.quiet,
+.reportLink {
+  color: var(--deadwood-fg-muted);
+}
+
+.reportLink:hover {
+  color: var(--fg);
+}
+
+/* Rules */
+
+.kinds,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+}
+
+.kinds {
+  margin-top: 40px;
+}
+
+.kind {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruleRow {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-top: 1px solid var(--deadwood-border);
+  color: var(--deadwood-fg-muted);
+  font-size: 0.95rem;
+}
+
+.ruleRow code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--leaf-text);
+  font-size: 0.88rem;
+}
+
+.ruleRow:hover {
+  color: var(--fg);
+}
+
+.ruleRow:hover code {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.after {
+  margin: 32px 0 0;
+  color: var(--deadwood-fg-muted);
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.end .actions {
+  justify-content: center;
+}
+
+@media (max-width: 996px) {
+  .heroInner,
+  .kinds,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroInner,
+  .pair {
+    gap: 56px;
+  }
+
+  .kinds {
+    gap: 40px;
+  }
+
+  .trunk {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing {
+    --gutter: 16px;
+  }
+
+  .hero {
+    padding-top: 40px;
+    padding-bottom: 56px;
+  }
+
+  .section,
+  .end {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .ruleRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

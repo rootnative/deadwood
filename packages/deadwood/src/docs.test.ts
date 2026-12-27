@@ -15,6 +15,7 @@ const LISTS = {
   'packages/deadwood/README.md': join(import.meta.dirname, '../README.md'),
   'packages/deadwood/llms.txt': join(import.meta.dirname, '../llms.txt'),
 }
+const HOME = join(import.meta.dirname, '../../../site/src/pages/index.tsx')
 
 /** The first cell of each table row below a heading, with no backticks. */
 function firstCells(page: string, heading: string): string[] {
@@ -36,7 +37,7 @@ it('gives no command that runs the other `deadwood` of npm', () => {
     .filter((file) => file.endsWith('.md'))
     .map((file) => join(DOCS, file))
   expect(pages.length).toBeGreaterThan(0)
-  for (const file of [...pages, ...Object.values(LISTS)]) {
+  for (const file of [...pages, ...Object.values(LISTS), HOME]) {
     expect(readFileSync(file, 'utf8'), file).not.toMatch(/npx deadwood\b/)
   }
 })
@@ -48,6 +49,14 @@ it.each(Object.entries(LISTS))('lists each rule in %s', (_, file) => {
     rules.map((rule) => rule.id).sort(),
   )
   for (const rule of rules) expect(text).toContain(rule.title)
+})
+
+it('lists each rule on the home page of the site', () => {
+  const text = readFileSync(HOME, 'utf8')
+  const listed = [...text.matchAll(/id: '([^']+)',\s+title: '([^']+)'/g)]
+  expect(listed.map(([, id, title]) => `${id}: ${title}`).sort()).toEqual(
+    rules.map((rule) => `${rule.id}: ${rule.title}`).sort(),
+  )
 })
 
 const help = run(['help']).stdout
