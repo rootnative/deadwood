@@ -2,38 +2,31 @@ import { posix } from 'node:path'
 
 import type { Module } from '../export/types'
 import { grouped } from '../report/text'
+import { parseClause, statementsOf } from '../source/imports'
 import type { Rule, RuleContext, RuleFinding } from './rule'
 
 /** A module with fewer re-exports isn't a barrel. */
-const MIN_EXPORTS = 20
+const MIN_EXPORTS = 10
 
 /** A smaller saving isn't worth the change. */
 const MIN_SAVING = 10 * 1024
 
-// The entry of a package: an index file at its root or in its build folders.
-// A barrel at a subpath (`pkg/icons`) needs the `exports` of the package,
-// which isn't in the export.
+// The usual entry of a package: an index file at its root or in its build
+// folders.
 const ENTRY =
   /^(?:(?:dist|lib|src|build|es|esm|cjs|commonjs|module|modules)\/)*index\.[cm]?[jt]sx?$/
 
-// One import or export statement with a specifier. The clause can't hold
-// another statement: `export class A {}` then `export { B } from './b'`.
-const STATEMENT =
-  /\b(import|export)\s+(type\s+)?((?:(?!\b(?:import|export)\b)[\w\s{},*$])*?)\s*from\s*['"]([^'"]+)['"]/g
 const LOCAL_EXPORT = /\bexport\s+(type\s+)?\{([^}]*)\}(?!\s*from\b)/g
 const DECLARATION =
   /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|abstract\s+class|enum)\s+([\w$]+)/g
+// The forms that Babel gives `export { default as A } from './a'` in CommonJS.
+const COMMONJS_EXPORT =
+  /\bdefineProperty\(\s*exports,\s*['"]([\w$]+)['"],\s*\{\s*enumerable:\s*true,\s*get:\s*function\s*\(\)\s*\{\s*return\s+([\w$]+)\.[\w$]+;?\s*\}/g
+const COMMONJS_REQUIRE =
+  /\b(?:var|let|const)\s+([\w$]+)\s*=\s*(?:[\w$]+\(\s*)?require\(\s*['"](\.[^'"]+)['"]\s*\)/g
 // What Metro can resolve a relative specifier to, after the specifier.
 const RESOLVED =
   /^(?:\/index)?(?:\.(?:web|native|ios|android))?\.(?:[cm]?jsx?|tsx?|json)$/
-
-interface Clause {
-  /** Named bindings: `{ A, B as C }` gives A as A, and B as C. */
-  names: { name: string; as: string }[]
-  star: boolean
-  namespace: string | null
-  default: string | null
-}
 
 export const wholeLibrary: Rule = {
   id: 'whole-library',
@@ -43,7 +36,7 @@ export const wholeLibrary: Rule = {
     const findings: RuleFinding[] = []
     for (const barrel of context.graph.modules.values()) {
       const pkg = barrel.package
-      if (pkg === null || !ENTRY.test(pathInPackage(barrel.path, pkg))) continue
+      if (pkg === null || !isEntry(context, barrel, pkg)) continue
       const exports = exportsOf(context, barrel)
       if (exports.size < MIN_EXPORTS) continue
 
@@ -88,6 +81,21 @@ export const wholeLibrary: Rule = {
   },
 }
 
+/**
+ * Whether the module is the entry of its package. An entry with another
+ * name than `index` is the one module that a file with `from 'pkg'` gets
+ * from the package. When the file also imports `pkg/icons`, that is unknown.
+ */
+function isEntry(context: RuleContext, module: Module, pkg: string): boolean {
+  if (ENTRY.test(pathInPackage(module.path, pkg))) return true
+  return context.dependents(module.id).some((importer) => {
+    const fromPackage = importer.deps.filter(
+      (id) => context.graph.modules.get(id)?.package === pkg,
+    )
+    return importer.package === null && fromPackage.length === 1
+  })
+}
+
 /** The path of a module in its package folder: `dist/index.js`. */
 function pathInPackage(path: string, pkg: string): string {
   const posixPath = path.replaceAll('\\', '/')
@@ -104,22 +112,28 @@ function exportsOf(context: RuleContext, barrel: Module): Map<string, Module> {
   const source = barrel.source ?? ''
   const exports = new Map<string, Module>()
   const locals = new Map<string, Module>()
-  for (const [, kind, type, text, specifier] of source.matchAll(STATEMENT)) {
-    if (type || !specifier || !kind) continue
-    const target = resolve(context, barrel, specifier)
+  for (const statement of statementsOf(source)) {
+    const target = resolve(context, barrel, statement.specifier)
     if (!target) continue
-    const clause = parseClause(text ?? '')
-    if (kind === 'export') {
-      if (clause.star && !clause.namespace) {
+    if (statement.kind === 'export') {
+      if (statement.star) {
         for (const name of declaredIn(target)) exports.set(name, target)
       }
-      if (clause.namespace) exports.set(clause.namespace, target)
-      for (const { as } of clause.names) exports.set(as, target)
+      if (statement.namespace) exports.set(statement.namespace, target)
+      for (const { as } of statement.names) exports.set(as, target)
     } else {
-      for (const { as } of clause.names) locals.set(as, target)
-      if (clause.namespace) locals.set(clause.namespace, target)
-      if (clause.default) locals.set(clause.default, target)
+      for (const { as } of statement.names) locals.set(as, target)
+      if (statement.namespace) locals.set(statement.namespace, target)
+      if (statement.default) locals.set(statement.default, target)
     }
+  }
+  for (const [, name, specifier] of source.matchAll(COMMONJS_REQUIRE)) {
+    const target = resolve(context, barrel, specifier as string)
+    if (target) locals.set(name as string, target)
+  }
+  for (const [, name, local] of source.matchAll(COMMONJS_EXPORT)) {
+    const target = locals.get(local as string)
+    if (target) exports.set(name as string, target)
   }
   for (const [, type, list] of source.matchAll(LOCAL_EXPORT)) {
     if (type) continue
@@ -161,18 +175,20 @@ function declaredIn(module: Module): string[] {
   for (const [, type, list] of source.matchAll(LOCAL_EXPORT)) {
     if (!type) names.push(...parseClause(`{${list}}`).names.map((n) => n.as))
   }
-  for (const [, kind, type, text] of source.matchAll(STATEMENT)) {
-    if (kind !== 'export' || type) continue
-    names.push(...parseClause(text ?? '').names.map((n) => n.as))
+  for (const statement of statementsOf(source)) {
+    if (statement.kind === 'export') {
+      names.push(...statement.names.map((n) => n.as))
+    }
   }
   return names.filter((name) => name !== 'default')
 }
 
 /**
- * The names that the other modules import from the package. `null` when
- * one import can take any name: `import * as`, a default import,
- * `require()`, `import()`, `export *`, or an import that the source
- * doesn't show, such as through an alias.
+ * The names that the app imports from the package. `null` when another
+ * package imports the barrel too, because then the app can't remove it.
+ * Also `null` when one import can take any name: `import * as`, a default
+ * import, `require()`, `import()`, `export *`, or an import that the
+ * source doesn't show, such as through an alias.
  */
 function namesInUse(
   context: RuleContext,
@@ -184,42 +200,18 @@ function namesInUse(
     `\\b(?:require|import)\\s*\\(\\s*['"]${pkg.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}['"]`,
   )
   for (const importer of context.dependents(barrel.id)) {
-    if (importer.package === pkg || importer.source === null) return null
+    if (importer.package !== null || importer.source === null) return null
     if (call.test(importer.source)) return null
-    const statements = [...importer.source.matchAll(STATEMENT)].filter(
-      (s) => s[4] === pkg,
+    const statements = statementsOf(importer.source).filter(
+      (s) => s.specifier === pkg,
     )
     if (statements.length === 0) return null
-    for (const [, , type, text] of statements) {
-      if (type) continue
-      const clause = parseClause(text ?? '')
-      if (clause.star || clause.namespace || clause.default) return null
-      for (const { name } of clause.names) names.add(name)
+    for (const statement of statements) {
+      if (statement.star || statement.namespace || statement.default) {
+        return null
+      }
+      for (const { name } of statement.names) names.add(name)
     }
   }
   return names
-}
-
-/** The bindings of `D, { A, B as C, type T }`, `* as NS` or `*`. */
-function parseClause(text: string): Clause {
-  const clause: Clause = {
-    names: [],
-    star: false,
-    namespace: null,
-    default: null,
-  }
-  const braces = /\{([^}]*)\}/.exec(text)
-  for (const part of (braces?.[1] ?? '').split(',')) {
-    const words = part.trim().split(/\s+/).filter(Boolean)
-    if (words.length === 0 || words[0] === 'type') continue
-    const name = words[0] as string
-    clause.names.push({ name, as: words[2] ?? name })
-  }
-  const rest = text.replace(/\{[^}]*\}/, '').trim()
-  const namespace = /\*\s*as\s+([\w$]+)/.exec(rest)
-  if (namespace) clause.namespace = namespace[1] as string
-  else if (/\*/.test(rest)) clause.star = true
-  const first = /^([\w$]+)\s*(?:,|$)/.exec(rest)
-  if (first) clause.default = first[1] as string
-  return clause
 }

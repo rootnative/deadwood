@@ -23,7 +23,7 @@ const ENTRY = '/node_modules/ui-kit/dist/index.js'
 const idOf = (i: number) => 100 + i
 const fileOf = (i: number) => `/node_modules/ui-kit/dist/c${i}.js`
 
-type Style = 'from' | 'import' | 'star'
+type Style = 'from' | 'import' | 'star' | 'commonjs'
 
 interface KitOptions {
   /** The source of `app/_layout.tsx`. */
@@ -44,6 +44,18 @@ function barrelSource(style: Style, count: number, dir: string): string {
   }
   if (style === 'star') {
     return all.map((i) => `export * from '${dir}c${i}';`).join('\n')
+  }
+  if (style === 'commonjs') {
+    return [
+      ...all.map(
+        (i) =>
+          `Object.defineProperty(exports, "C${i}", {\n  enumerable: true,\n  get: function () {\n    return _C${i}.default;\n  }\n});`,
+      ),
+      ...all.map(
+        (i) => `var _C${i} = _interopRequireDefault(require("${dir}c${i}"));`,
+      ),
+      `function _interopRequireDefault(obj) { return obj }`,
+    ].join('\n')
   }
   return [
     ...all.map((i) => `import {\n  C${i}\n} from "${dir}c${i}.js";`),
@@ -79,7 +91,7 @@ function readApp(options: KitOptions): ExportGraph {
             source: barrelSource(
               options.style ?? 'from',
               count,
-              options.entry ? '../' : './',
+              options.entry?.includes('/icons/') ? '../' : './',
             ),
           },
           ...components.map((i) => ({
@@ -131,7 +143,7 @@ describe('whole-library', () => {
     expect(gone.modules).toHaveLength(29)
   })
 
-  it.each<Style>(['import', 'star'])(
+  it.each<Style>(['import', 'star', 'commonjs'])(
     'reads a barrel that re-exports in the %s style',
     (style) => {
       const graph = readApp({
@@ -145,12 +157,35 @@ describe('whole-library', () => {
     },
   )
 
-  it('counts the names of other packages, and not the types', () => {
+  it('counts the names of each file of the app, and not the types', () => {
     const graph = readApp({
       layout: [
         `import { C3, type C4Props } from 'ui-kit'`,
         `import type { C5 } from 'ui-kit'`,
       ].join('\n'),
+      more: [
+        {
+          id: 20,
+          path: '/app/screen.tsx',
+          deps: [BARREL],
+          source: `import { C9 } from 'ui-kit'`,
+        },
+      ],
+    })
+
+    expect(check(graph)[0]?.data.names).toEqual(['C3', 'C9'])
+  })
+
+  it('finds a barrel with another name than index', () => {
+    const entry = '/node_modules/ui-kit/dist/Kit.js'
+    const graph = readApp({ layout: `import { C3 } from 'ui-kit'`, entry })
+
+    expect(check(graph)[0]?.data).toMatchObject({ names: ['C3'], entry })
+  })
+
+  it('finds nothing when another package imports the barrel too', () => {
+    const graph = readApp({
+      layout: `import { C3 } from 'ui-kit'`,
       more: [
         {
           id: 20,
@@ -161,7 +196,7 @@ describe('whole-library', () => {
       ],
     })
 
-    expect(check(graph)[0]?.data.names).toEqual(['C3', 'C9'])
+    expect(check(graph)).toEqual([])
   })
 
   it('gives the fix for one name', () => {
@@ -211,10 +246,15 @@ describe('whole-library', () => {
     expect(check(graph)).toEqual([])
   })
 
-  it('finds nothing for a module with fewer than 20 re-exports', () => {
-    const graph = readApp({ layout: `import { C3 } from 'ui-kit'`, count: 19 })
+  it.each([
+    [10, 1],
+    [9, 0],
+  ])('needs 10 or more re-exports: %i gives %i findings', (count, findings) => {
+    const layout = `import { C3 } from 'ui-kit'`
 
-    expect(check(graph)).toEqual([])
+    expect(check(readApp({ layout, count, padding: 3000 }))).toHaveLength(
+      findings,
+    )
   })
 
   it('finds nothing when the saving is under 10 KB', () => {
@@ -228,7 +268,7 @@ describe('whole-library', () => {
 
   it('finds nothing for a barrel at a subpath of the package', () => {
     const graph = readApp({
-      layout: `import { C3 } from 'ui-kit'`,
+      layout: `import { C3 } from 'ui-kit/icons'`,
       entry: '/node_modules/ui-kit/dist/icons/index.js',
     })
 

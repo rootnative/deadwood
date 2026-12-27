@@ -15,11 +15,11 @@ whole-library  64 KB  ui-kit: the app imports 11 of its 70 exports
 
 deadwood reports a library when all of these are true:
 
-- Its entry file (an `index` file at the root of the package, or in a build
-  folder such as `dist` or `lib/module`) re-exports 20 or more names from
-  files of the package.
+- Its entry file re-exports 10 or more names from files of the package.
 - Each import of the entry is a named import, such as
   `import { Button } from 'ui-kit'`.
+- Only your code imports the entry. When another package imports it too, the
+  entry stays in the app after you change your own imports.
 - The app imports half of the names or fewer.
 - The fix saves 10 KB or more after gzip.
 
@@ -34,6 +34,17 @@ Do one of these:
   production bundle. See
   [Tree shaking and code removal](https://docs.expo.dev/guides/tree-shaking/).
 
+`@expo/vector-icons` is a common case. An import of one icon set from its
+entry ships the fonts of all the sets, about 2 MB:
+
+```tsx
+// Ships all the sets.
+import { Feather } from '@expo/vector-icons'
+
+// Ships only Feather.
+import Feather from '@expo/vector-icons/Feather'
+```
+
 When the library has no entry for each name, ask the library to add them.
 
 ## How deadwood counts the saving
@@ -47,7 +58,8 @@ of the other names, and the code that only they use.
 deadwood reads the source in the source maps of the entry file, and of
 each module that imports it. It maps each re-export to the file that it
 names (`export { Button } from './button'`, `export * from './button'`, or
-an import followed by `export { Button }`). It counts the named imports of
+an import followed by `export { Button }`). It also reads the CommonJS form
+that Babel gives these exports. It counts the named imports of
 the library, but not the type imports.
 
 ## Limits
@@ -60,8 +72,8 @@ deadwood reports nothing when it can't see which names the app uses:
   doesn't name the library,
 - a name that deadwood can't map to a file, such as a name that the entry
   file defines itself,
-- an entry file in CommonJS (`module.exports`), or at a subpath of the
-  package (`ui-kit/icons`).
+- an entry file with `module.exports`, or at a subpath of the package
+  (`ui-kit/icons`).
 
 ## JSON output
 
