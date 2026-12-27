@@ -2,6 +2,7 @@ import type * as Preset from '@docusaurus/preset-classic'
 import type { Config } from '@docusaurus/types'
 import { themes } from 'prism-react-renderer'
 
+import { analyticsScript } from './analytics.ts'
 import { llmsPlugin } from './llms.ts'
 
 // Docusaurus adds `baseUrl` to `favicon`, but not to a `headTags` href.
@@ -55,6 +56,11 @@ const config: Config = {
         rel: 'stylesheet',
         href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap',
       },
+    },
+    {
+      tagName: 'script',
+      attributes: {},
+      innerHTML: analyticsScript,
     },
   ],
 

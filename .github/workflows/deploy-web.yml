@@ -1,0 +1,75 @@
+name: Deploy Web
+
+on:
+  push:
+    branches:
+      - main
+    # The site copies `llms.txt` of the package.
+    paths:
+      - "docs/**"
+      - "site/**"
+      - "packages/deadwood/llms.txt"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".nvmrc"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time. A newer push has a newer site.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+# Two jobs, as in the Pages example of GitHub. In one job, the deploy step can
+# ask for the artifact before GitHub lists it, and then the deploy fails after a
+# good build.
+jobs:
+  build:
+    name: Build the docs site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      # pnpm ignores the filter with the `hoisted` linker of this repository.
+      - name: Install the packages of the site
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter deadwood-site
+
+      # Validate in ci.yml runs the lint and the types.
+      - name: Build
+        run: pnpm --filter deadwood-site exec docusaurus build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/build
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
