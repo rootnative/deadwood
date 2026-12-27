@@ -4,6 +4,8 @@ All notable changes to `@rootnative/deadwood` are in this file. The format follo
 
 ## [Unreleased]
 
+## [0.0.0-alpha.1] - 2026-12-27
+
 deadwood reads an export of your Expo app. It lists the code and assets that the app ships but doesn't use.
 
 ### Added
@@ -15,4 +17,5 @@ deadwood reads an export of your Expo app. It lists the code and assets that the
 - **`--platform <name>`** chooses the platform when the folder has more than one.
 - **`--top <number>`** sets how many of the heaviest items show.
 
-[unreleased]: https://github.com/rootnative/deadwood/commits/main
+[unreleased]: https://github.com/rootnative/deadwood/compare/deadwood@0.0.0-alpha.1...main
+[0.0.0-alpha.1]: https://github.com/rootnative/deadwood/releases/tag/deadwood@0.0.0-alpha.1
