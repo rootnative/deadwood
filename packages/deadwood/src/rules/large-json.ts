@@ -1,4 +1,5 @@
 import { readPages } from '../export/page'
+import type { Module } from '../export/types'
 import type { Rule, RuleFinding } from './rule'
 
 /** A JSON module up to this size after gzip costs little at start. */
@@ -34,7 +35,7 @@ export const largeJson: Rule = {
       if (!module.path.endsWith('.json') || module.bytes <= MAX_GZIP) continue
       if (pages.length > 0 && !pagesOf.has(module.bundle)) continue
       const { gzip } = context.removal([module.id])
-      if (gzip <= MAX_GZIP) continue
+      if (gzip <= MAX_GZIP || isGlyphMap(module)) continue
       findings.push({
         subject: module.path,
         size: { bytes: module.bytes, gzip },
@@ -50,4 +51,25 @@ export const largeJson: Rule = {
     }
     return findings
   },
+}
+
+/**
+ * Whether the JSON gives the code points of an icon font. The font needs it
+ * at start, so the fix of this rule doesn't work for it. An icon font has its
+ * glyphs in the private use areas of Unicode, with a few digits and letters.
+ */
+function isGlyphMap(module: Module): boolean {
+  let json: unknown
+  try {
+    json = JSON.parse(module.source ?? '')
+  } catch {
+    return false
+  }
+  const values = Object.values(json ?? {})
+  const isPrivate = (value: unknown) =>
+    typeof value === 'number' &&
+    ((value >= 0xe000 && value <= 0xf8ff) || value >= 0xf0000)
+  return (
+    values.length > 0 && values.filter(isPrivate).length > values.length * 0.9
+  )
 }

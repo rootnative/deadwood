@@ -126,7 +126,12 @@ describe('icon-font', () => {
         chain: ['app/_layout.tsx', '@scope/icons'],
         fix: 'Draw the 2 icons as SVG paths.',
         docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
-        data: { glyphs: 205, names: ['close', 'home'], fromPackages: {} },
+        data: {
+          glyphs: 205,
+          names: ['close', 'home'],
+          fromPackages: {},
+          fonts: [FONT],
+        },
       },
     ])
     // The saving has the font, and the code that only the set uses.
@@ -187,6 +192,10 @@ describe('icon-font', () => {
     `const iconByType = Object.freeze({ a: 'home', b: 'close' })`,
     `const ICON_NAMES = new Map(), iconMap = 0\nlet iconMap2\nvar STAT_ICON = {\n a: 'home',\n b: 'close' }`,
     `const name = ICONS[id] ?? (open ? 'home' : 'close')`,
+    `const tab = { icon: open\n  ? 'home'\n  : 'close', title: 'search' }`,
+    `const icon = 'home'\nconst label = 'search', closeIcon = 'close'`,
+    `<Chip icon={mode === 'search' ? 'home' : 'close'} />`,
+    `<Tab icon={() => <Label text="search" />} selectedIcon={open ? 'home' : 'close'} />`,
   ])('counts the names of %s', (layout) => {
     expect(check(readApp({ layout }))[0]?.data.names).toEqual(['close', 'home'])
   })
@@ -196,6 +205,7 @@ describe('icon-font', () => {
     `const LABELS = {\n  a: 'close',\n}`,
     `const ICONS = { 'close': 'home', "plus": 'home' }`,
     `const ICONS = {\n  a: 'close',`,
+    `<Chip iconStyle="close" iconColor="plus" icon-size="search" />`,
   ])('does not count the names of %s', (table) => {
     const layout = `const first = { icon: 'home' }\n${table}`
 
@@ -242,6 +252,95 @@ describe('icon-font', () => {
     expect(check(graph)[0]?.data.names).toEqual(['close', 'home', 'plus'])
   })
 
+  it('counts the name of a component that comes from the icon package', () => {
+    const graph = readApp({
+      layout: [
+        `import Glyph, { Icons as Sign } from '@scope/icons/static'`,
+        `import { Avatar } from 'other-kit'`,
+        `<Glyph onPress={() => open('plus')} name="home" />`,
+        `<Row left={() => <Sign {...props} name={`,
+        `  open ? 'close' : 'account'`,
+        `} />} />`,
+        `<Avatar name="search" />`,
+      ].join('\n'),
+    })
+
+    expect(check(graph)[0]?.data.names).toEqual(['account', 'close', 'home'])
+  })
+
+  it('gives one finding for a set with a font for each style', () => {
+    const file = (id: number, name: string, bytes: number): ModuleSpec => ({
+      id,
+      path: `/node_modules/@scope/awesome/fonts/${name}.ttf`,
+      asset: { path: `/assets/${name}.aa.ttf`, bytes },
+    })
+    const map = (id: number, name: string, glyph: string) =>
+      glyphMap(id, `/node_modules/@scope/awesome/maps/${name}.json`, [glyph])
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/app/_layout.tsx',
+              deps: [3, 4],
+              source: [
+                `import Static from '@scope/awesome/static'`,
+                `<Static name="github" iconStyle="brand" />`,
+              ].join('\n'),
+            },
+            {
+              id: 4,
+              path: '/app/screen.tsx',
+              deps: [2],
+              source: [
+                `import Awesome from '@scope/awesome'`,
+                `<Awesome name="gear" iconStyle="solid" />`,
+              ].join('\n'),
+            },
+            {
+              id: 2,
+              path: '/node_modules/@scope/awesome/index.js',
+              deps: [10, 11, 20, 21],
+            },
+            // The fonts of this entry are in the native code of the app.
+            {
+              id: 3,
+              path: '/node_modules/@scope/awesome/static.js',
+              deps: [11, 10],
+            },
+            map(10, 'brand', 'github'),
+            map(11, 'solid', 'gear'),
+            file(20, 'Brand', 30_000),
+            file(21, 'Solid', 50_000),
+          ],
+          roots: [1],
+        },
+      ],
+    })
+    const graph = readExport(dist)
+    const findings = check(graph)
+
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toMatchObject({
+      subject: '/assets/Solid.aa.ttf',
+      size: { bytes: 80_000 },
+      // The maps have 200 names in common.
+      message: 'the app draws 2 of 202 glyphs in 2 fonts',
+      // The import that brings the fonts, not the shorter one to the static entry.
+      chain: ['app/_layout.tsx', 'app/screen.tsx', '@scope/awesome'],
+      data: {
+        names: ['gear', 'github'],
+        fonts: ['/assets/Solid.aa.ttf', '/assets/Brand.aa.ttf'],
+      },
+    })
+    // The static entry goes too, or the glyph maps stay.
+    const gone = removal(graph, [2, 3])
+    expect(findings[0]?.saving.gzip).toBe(gone.gzip - 2 * 182)
+    expect(gone.modules).toHaveLength(6)
+  })
+
   it('counts only its own font for each set of a package with two sets', () => {
     const ION = '/assets/node_modules/@expo/vector-icons/Ionicons.11aa.ttf'
     const MATERIAL = '/assets/node_modules/@expo/vector-icons/Material.22bb.ttf'
@@ -255,7 +354,12 @@ describe('icon-font', () => {
               id: 2,
               path: '/app/_layout.tsx',
               deps: [3, 4],
-              source: `<Ionicons name="home" /><MaterialIcons name="search" />`,
+              // A file of the app can export `MaterialIcons` again.
+              source: [
+                `import { Ionicons as Ion } from '@expo/vector-icons'`,
+                `import { MaterialIcons } from './icons'`,
+                `<Ion name="home" /><MaterialIcons name="search" />`,
+              ].join('\n'),
             },
             ...[
               { id: 3, name: 'Ionicons', font: ION, bytes: 40_000 },
@@ -269,7 +373,7 @@ describe('icon-font', () => {
               glyphMap(
                 set.id * 10,
                 `/node_modules/@expo/vector-icons/build/glyphmaps/${set.name}.json`,
-                [set.id === 3 ? 'home' : 'search'],
+                ['home', 'search'],
               ),
               {
                 id: set.id * 10 + 1,

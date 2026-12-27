@@ -146,6 +146,28 @@ describe('large-json', () => {
     expect(check(graph)).toEqual([])
   })
 
+  it.each([
+    ['a glyph map', 0xf0001, []],
+    ['other numbers', 1000, [COUNTRIES]],
+  ])('looks at the code points: %s', (_, first, subjects) => {
+    const text = JSON.stringify(
+      Object.fromEntries(
+        Array.from({ length: 1500 }, (_, i) => [noise(16, i), first + i]),
+      ),
+    )
+    const { graph } = writeApp({
+      countries: {
+        id: 5,
+        path: COUNTRIES,
+        body: `m.exports=${text}`,
+        source: text,
+      },
+    })
+
+    expect(removal(graph, [5]).gzip).toBeGreaterThan(20 * 1024)
+    expect(check(graph).map((f) => f.subject)).toEqual(subjects)
+  })
+
   it('finds nothing for a large module that is not JSON', () => {
     const { graph } = writeApp({
       countries: { ...json(5, COUNTRIES), path: '/app/data/countries.js' },

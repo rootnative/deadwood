@@ -22,6 +22,9 @@ first load:
 - On iOS and Android, the one bundle of the app. It also has the modules
   that you load with `import()`.
 
+The glyph map of an icon font doesn't count: the font needs it at start. See
+[`icon-font`](icon-font.md).
+
 ## How to fix it
 
 Do one of these:

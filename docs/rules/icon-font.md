@@ -16,7 +16,8 @@ icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
 deadwood reports an icon font when all of these are true:
 
 - A module imports the font and a glyph map: a JSON file with 50 or more
-  names and code points. This module is the icon set.
+  names and code points. This module is the icon set. A set with styles,
+  such as FontAwesome 6, has a font for each style. It gives one finding.
 - deadwood finds one or more glyph names in your code.
 - The fix saves 10 KB or more after gzip.
 
@@ -55,12 +56,18 @@ of these places:
 
 - The value of a prop or a key with "icon" in its name: `icon="close"`,
   `leadingIcon={'menu'}`, `icon: 'home'`, `closeIcon ?? 'close'`,
-  `ICONS[id] ?? 'close'`.
-- The `name` or `source` prop of a component whose name ends in "icon" or
-  "icons": `<Ionicons name="home" />`, `<TabBarIcon name="plus" />`.
+  `ICONS[id] ?? 'close'`. A prop for the look of the icon doesn't count,
+  such as `iconStyle="solid"` or `iconColor="red"`.
+- The `name` or `source` prop of a component that you import from the icon
+  package: `<Feather name="camera" />`. These names count only for that set.
+- The `name` or `source` prop of another component whose name ends in "icon"
+  or "icons": `<TabBarIcon name="plus" />`.
 - The values of an object or an array in a variable whose name ends in
   "icon" or "icons": `const TAB_ICONS = { feed: 'home' }`. Names such as
   `iconMap`, `iconNames` and `iconByType` count too.
+
+A string in a comparison doesn't count: `mode === 'search' ? 'close' : 'menu'`
+gives `close` and `menu`.
 
 A search of all the strings finds too many words that are also glyph
 names, such as `close` in a button label.
@@ -73,8 +80,10 @@ names, such as `close` in a button label.
 - deadwood doesn't count the names in a table with another name, such as
   `const TABS = { feed: 'home' }`. Compare the list with your code before
   you remove the font.
-- When two icon sets have the same glyph name, deadwood counts the name
-  for both sets.
+- When two icon sets have the same glyph name, deadwood can't always tell
+  which set draws it. Then it counts the name for both sets.
+- A config plugin can put the font in the native code of the app. That copy
+  isn't in the export, so deadwood can't measure it.
 - deadwood needs the source in the source maps. `expo export
   --source-maps` puts it there.
 
@@ -86,4 +95,5 @@ The finding has these fields in `data`:
 | --- | --- |
 | `glyphs` | The number of glyphs in the glyph map |
 | `names` | The glyph names that deadwood found, in order |
+| `fonts` | The fonts of the set, with the largest first |
 | `fromPackages` | For each package, the names that only that package uses |
