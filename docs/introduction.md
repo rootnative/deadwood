@@ -23,25 +23,15 @@ the rule [`icon-font`](rules/icon-font.md) shows how to do it.
 
 ## Try it
 
-You need Node.js 22.13 or later, and an app that you can export with the Expo
-CLI. In the folder of your app, make an export with source maps. Then run
-deadwood on it:
+Run two commands in the folder of your app:
 
 ```bash
 npx expo export --platform web --source-maps
 npx @rootnative/deadwood check dist
 ```
 
-For iOS or Android, also add `--no-bytecode` to the export. deadwood reads
-JavaScript, and can't read Hermes bytecode:
-
-```bash
-npx expo export --platform android --source-maps --no-bytecode
-npx @rootnative/deadwood check dist
-```
-
-deadwood only reads the export. It changes no file, needs no network, and
-sends nothing.
+[Get started](get-started.md) explains each step. For an app on a phone, see
+[iOS and Android](ios-and-android.md).
 
 ## How it works
 

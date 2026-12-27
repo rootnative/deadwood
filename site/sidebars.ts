@@ -3,6 +3,20 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs'
 const sidebars: SidebarsConfig = {
   docs: [
     'introduction',
+    'get-started',
+    'ios-and-android',
+    {
+      type: 'category',
+      label: 'Guides',
+      collapsed: false,
+      items: ['read-the-report', 'ci'],
+    },
+    {
+      type: 'category',
+      label: 'Reference',
+      collapsed: false,
+      items: ['options', 'json-output'],
+    },
     {
       type: 'category',
       label: 'Rules',

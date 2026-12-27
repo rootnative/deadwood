@@ -118,7 +118,11 @@ const config: Config = {
       links: [
         {
           title: 'Docs',
-          items: [{ label: 'Introduction', to: '/introduction' }],
+          items: [
+            { label: 'Introduction', to: '/introduction' },
+            { label: 'Get started', to: '/get-started' },
+            { label: 'Options', to: '/options' },
+          ],
         },
         {
           title: 'More',
