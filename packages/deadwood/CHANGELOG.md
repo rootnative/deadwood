@@ -4,6 +4,18 @@ All notable changes to `@rootnative/deadwood` are in this file. The format follo
 
 ## [Unreleased]
 
+## [0.0.0-alpha.2] - 2026-12-27
+
+deadwood has a docs site: [rootnative.org/deadwood](https://rootnative.org/deadwood/). The rules and the options are the same as in `0.0.0-alpha.1`.
+
+### Added
+
+- **`llms.txt`** is in the package. It tells an AI agent how to run deadwood, read the JSON and use each rule.
+
+### Changed
+
+- **Each finding links to its page on the docs site**, in the text and in the `docs` field of the JSON. The page shows the fix and the limits of the rule. The links of `0.0.0-alpha.1` still work.
+
 ## [0.0.0-alpha.1] - 2026-12-27
 
 deadwood reads an export of your Expo app. It lists the code and assets that the app ships but doesn't use.
@@ -17,5 +29,6 @@ deadwood reads an export of your Expo app. It lists the code and assets that the
 - **`--platform <name>`** chooses the platform when the folder has more than one.
 - **`--top <number>`** sets how many of the heaviest items show.
 
-[unreleased]: https://github.com/rootnative/deadwood/compare/deadwood@0.0.0-alpha.1...main
+[unreleased]: https://github.com/rootnative/deadwood/compare/deadwood@0.0.0-alpha.2...main
+[0.0.0-alpha.2]: https://github.com/rootnative/deadwood/releases/tag/deadwood@0.0.0-alpha.2
 [0.0.0-alpha.1]: https://github.com/rootnative/deadwood/releases/tag/deadwood@0.0.0-alpha.1
