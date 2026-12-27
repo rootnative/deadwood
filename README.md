@@ -154,34 +154,9 @@ package names of your app, so remove the private ones first.
 
 ## Contributing
 
-To run deadwood from the source:
-
-```bash
-git clone https://github.com/rootnative/deadwood.git
-cd deadwood
-pnpm install
-pnpm run build
-node packages/deadwood/dist/bin.js check <path to your dist folder>
-```
-
-Each check is a rule: one file in `packages/deadwood/src/rules/`, its tests
-next to it, and its page in `docs/rules/`. The tests make a small export
-in memory, so you don't need an app to test a rule. A guide to write a rule
-comes later.
-
-`test-app/` is a small Expo app with known findings. CI exports it for the
-web, iOS and Android, and checks what deadwood finds. To do the same, run
-`pnpm run build`, then `pnpm --filter deadwood-test-app run check`.
-
-`site/` is the docs site, and its pages are the Markdown files in `docs/`. To
-see them in a browser, run `pnpm --filter deadwood-site run start`.
-
-`pnpm install` also installs Expo for the test app and Docusaurus for the
-site, more than 500 MB. To leave them out, run:
-
-```bash
-pnpm install --node-linker=isolated --filter '!deadwood-test-app' --filter '!deadwood-site'
-```
+A new rule is a good first change: one file, its tests, and a page. You don't
+need an app to write one. [Write a rule](docs/write-a-rule.md) shows each step,
+and [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the commands.
 
 ## License
 
