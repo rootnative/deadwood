@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds each deadwood brand asset from the geometry below. `assets/brand/*`
-// is generated: edit this file, run `pnpm run build:brand`, and commit both.
+// and `site/static/img/*` are generated: edit this file, run
+// `pnpm run build:brand`, and commit all of them.
 //
 // The mark is a cut stump with a new leaf. The flared base and the ring on the
 // cut face are necessary: without them the stump looks like a plant pot.
@@ -14,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const BRAND_DIR = path.join(ROOT, 'assets', 'brand')
 
 const VIEWBOX = 64
 
@@ -226,32 +226,41 @@ function encodePng(rgba, size) {
   ])
 }
 
+const DARK_NOTE = 'Lighter tones, for a dark surface.'
+
+const mark = markSvg({ shapes: MARK_SHAPES, tones: LIGHT })
+const markDark = markSvg({ shapes: MARK_SHAPES, tones: DARK, note: DARK_NOTE })
+
 const outputs = {
-  'deadwood-mark.svg': markSvg({ shapes: MARK_SHAPES, tones: LIGHT }),
-  'deadwood-mark-dark.svg': markSvg({
-    shapes: MARK_SHAPES,
-    tones: DARK,
-    note: 'Lighter tones, for a dark surface.',
-  }),
-  'deadwood-mark-compact.svg': markSvg({
+  'assets/brand/deadwood-mark.svg': mark,
+  'assets/brand/deadwood-mark-dark.svg': markDark,
+  'assets/brand/deadwood-mark-compact.svg': markSvg({
     shapes: COMPACT_SHAPES,
     tones: LIGHT,
     note: 'Fewer shapes, for a favicon and for sizes below 24 px.',
   }),
-  'deadwood-mark.png': renderPng({
+  'assets/brand/deadwood-mark.png': renderPng({
     shapes: MARK_SHAPES,
     tones: LIGHT,
     size: 512,
   }),
-  'deadwood-mark-dark.png': renderPng({
+  'assets/brand/deadwood-mark-dark.png': renderPng({
     shapes: MARK_SHAPES,
     tones: DARK,
     size: 512,
   }),
+  'site/static/img/logo.svg': mark,
+  'site/static/img/logo-dark.svg': markDark,
+  'site/static/img/favicon.png': renderPng({
+    shapes: COMPACT_SHAPES,
+    tones: LIGHT,
+    size: 180,
+  }),
 }
 
-mkdirSync(BRAND_DIR, { recursive: true })
 for (const [name, contents] of Object.entries(outputs)) {
-  writeFileSync(path.join(BRAND_DIR, name), contents)
-  console.log(`assets/brand/${name}`)
+  const file = path.join(ROOT, name)
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, contents)
+  console.log(name)
 }

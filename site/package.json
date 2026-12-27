@@ -1,0 +1,27 @@
+{
+  "name": "deadwood-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The docs site. Its pages are the Markdown files in docs/.",
+  "license": "MIT",
+  "scripts": {
+    "start": "docusaurus start",
+    "check": "eslint . --max-warnings 0 && tsc --noEmit && docusaurus build",
+    "serve": "docusaurus serve"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.3",
+    "@mdx-js/react": "3.1.1",
+    "prism-react-renderer": "2.4.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@types/react": "19.3.0",
+    "typescript": "^5.9.3"
+  }
+}

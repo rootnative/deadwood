@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "jsx": "preserve",
+    "noEmit": true,
+    "types": ["@docusaurus/module-type-aliases"],
+    "paths": { "@site/*": ["./*"] }
+  },
+  "include": ["docusaurus.config.ts", "sidebars.ts", "src"]
+}

@@ -173,11 +173,14 @@ comes later.
 web, iOS and Android, and checks what deadwood finds. To do the same, run
 `pnpm run build`, then `pnpm --filter deadwood-test-app run check`.
 
-`pnpm install` also installs Expo for that app, about 350 MB. To leave it
-out, run:
+`site/` is the docs site, and its pages are the Markdown files in `docs/`. To
+see them in a browser, run `pnpm --filter deadwood-site run start`.
+
+`pnpm install` also installs Expo for the test app and Docusaurus for the
+site, more than 500 MB. To leave them out, run:
 
 ```bash
-pnpm install --node-linker=isolated --filter '!deadwood-test-app'
+pnpm install --node-linker=isolated --filter '!deadwood-test-app' --filter '!deadwood-site'
 ```
 
 ## License

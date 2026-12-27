@@ -125,7 +125,7 @@ jobs:
 
       # The same install as in ci.yml, which gives the reason for the flags.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app' --filter '!deadwood-site'
 
       # The inputs reach the shell through `env`, never through `${{ }}` in
       # `run`, so a crafted version string can't run a command.

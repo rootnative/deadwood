@@ -11,6 +11,10 @@ test-app/generated/
 .expo/
 expo-env.d.ts
 
+# The docs site
+site/build/
+.docusaurus/
+
 # Turborepo
 .turbo/
 

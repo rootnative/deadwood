@@ -11,6 +11,8 @@ export default [
       '**/.turbo/**',
       '**/node_modules/**',
       '**/coverage/**',
+      'site/build/**',
+      '**/.docusaurus/**',
     ],
   },
   js.configs.recommended,

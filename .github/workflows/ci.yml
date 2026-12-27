@@ -36,8 +36,9 @@ jobs:
           cache: "pnpm"
 
       # The test app brings Expo and React Native, and only the `test-app` job
-      # needs them. pnpm ignores the filter with the `hoisted` linker of this
-      # repository, so the other jobs use `isolated`.
+      # needs them. Only this job needs the packages of the docs site. pnpm
+      # ignores the filter with the `hoisted` linker of this repository, so
+      # the other jobs use `isolated`.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
 
@@ -66,6 +67,10 @@ jobs:
       - name: Check the package
         run: node scripts/check-pack.mjs
 
+      # The build fails on a broken link between the pages.
+      - name: Lint, typecheck and build the docs site
+        run: pnpm --filter deadwood-site run check
+
   test:
     name: Test (windows-latest)
     # deadwood reads the files of an export, so path code that works on one
@@ -85,7 +90,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app' --filter '!deadwood-site'
 
       - name: Test
         run: pnpm run test
@@ -116,7 +121,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app'
+        run: pnpm install --frozen-lockfile --node-linker=isolated --filter '!deadwood-test-app' --filter '!deadwood-site'
 
       - name: Test
         run: pnpm run test
