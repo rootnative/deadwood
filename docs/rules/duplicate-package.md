@@ -9,7 +9,7 @@ manager installs both versions. Metro then puts both copies in the bundle.
 duplicate-package  18 KB  b: the export has 2 copies, 2.0.0 and 1.0.0
                           app/_layout.tsx → a → b
                           Fix: Use one version of b: align the versions of the packages that need it, or set an override. Saves about 6.1 KB.
-                          https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md
+                          https://rootnative.org/deadwood/rules/duplicate-package/
 ```
 
 A copy is an install folder: the path of a module up to the name of its
@@ -28,7 +28,7 @@ copies of the same code", and the fix is easier:
 duplicate-package  3.6 KB  b: the export has 2 copies of the same code, node_modules/b and node_modules/a/node_modules/b
                            app/_layout.tsx → a → b
                            Fix: Install b one time: set an override, or dedupe the lockfile. Saves about 1.8 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md
+                           https://rootnative.org/deadwood/rules/duplicate-package/
 ```
 
 The versions can still be different: a release doesn't always change the

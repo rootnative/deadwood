@@ -69,7 +69,7 @@ const ICON_FONT: Finding = {
   message: 'the app draws 26 of 7,448 glyphs',
   chain: ['app/_layout.tsx', 'ui-kit', '@scope/icons'],
   fix: 'Draw the 26 icons as SVG paths.',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
+  docs: 'https://rootnative.org/deadwood/rules/icon-font/',
   data: {},
 }
 
@@ -175,7 +175,7 @@ describe('formatText', () => {
       '  icon-font      581 KB  Icons.ttf: the app draws 26 of 7,448 glyphs',
       `${indent}app/_layout.tsx → ui-kit → @scope/icons`,
       `${indent}Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.`,
-      `${indent}https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md`,
+      `${indent}https://rootnative.org/deadwood/rules/icon-font/`,
       '  whole-library   24 KB  lodash: the app calls 3 of 300 functions',
       `${indent}Fix: Import each function from its own file. Saves about 21 KB.`,
       `${indent}https://example.com/whole-library`,

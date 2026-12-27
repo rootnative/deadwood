@@ -10,7 +10,7 @@ locales into the bundle, even when the app shows one or two languages.
 locale-data  48 KB  date-fns/locale: the export has 40 locales, and the app code names 2: de, en-GB
                     app/_layout.tsx → date-fns
                     Fix: Import only the locales that the app uses: de, en-GB. Saves about 45 KB.
-                    https://github.com/rootnative/deadwood/blob/main/docs/rules/locale-data.md
+                    https://rootnative.org/deadwood/rules/locale-data/
 ```
 
 deadwood looks for a folder named `locale`, `locales`, `locale-data`,

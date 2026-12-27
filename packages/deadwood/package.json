@@ -4,7 +4,7 @@
   "description": "Chop the dead code to make the codebase eco friendly. deadwood by Root Native finds the code and assets that a React Native or Expo app ships but doesn't use, and tells you how to cut them.",
   "license": "MIT",
   "author": "Root Native",
-  "homepage": "https://github.com/rootnative/deadwood#readme",
+  "homepage": "https://rootnative.org/deadwood/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rootnative/deadwood.git",

@@ -11,23 +11,23 @@ Findings: 5
   icon-font        581 KB  MaterialDesignIcons.ttf: the app draws 1 of 7,448 glyphs
                            test-app/index.js → test-app/App.tsx → @react-native-vector-icons/material-design-icons
                            Fix: Draw the icon as an SVG path. Saves about 634 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
+                           https://rootnative.org/deadwood/rules/icon-font/
   icon-font        205 KB  Ionicons.ttf: the app draws 1 of 1,357 glyphs
                            test-app/index.js → test-app/App.tsx → @expo/vector-icons
                            Fix: Draw the icon as an SVG path. Saves about 216 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
+                           https://rootnative.org/deadwood/rules/icon-font/
   large-json        96 KB  table.json: a JSON module that the app loads at start
                            test-app/index.js → test-app/App.tsx → test-app/generated/table.json
                            Fix: Load it when the app needs it, with import() or fetch(). Saves about 96 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/large-json.md
+                           https://rootnative.org/deadwood/rules/large-json/
   large-asset      264 KB  photo.png: an image of 300 × 300 px
                            test-app/index.js → test-app/App.tsx → test-app/generated/photo.png
                            Fix: Convert it to WebP. Saves about 66 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md
+                           https://rootnative.org/deadwood/rules/large-asset/
   duplicate-asset  3.1 KB  logo.png: the same file is also at generated/b/logo.png
                            test-app/index.js → test-app/App.tsx → test-app/generated/b/logo.png
                            Fix: Import the file from one place. Saves about 3.1 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-asset.md
+                           https://rootnative.org/deadwood/rules/duplicate-asset/
 
 Heaviest: 3 of 27
   581 KB  43.5%  asset    MaterialDesignIcons.ttf

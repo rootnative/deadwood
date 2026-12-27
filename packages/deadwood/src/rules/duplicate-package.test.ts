@@ -69,7 +69,7 @@ describe('duplicate-package', () => {
           'the export has 2 copies, node_modules/b and node_modules/a/node_modules/b',
         chain: ['app/_layout.tsx', 'a', 'b'],
         fix: 'Use one version of b: align the versions of the packages that need it, or set an override.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md',
+        docs: 'https://rootnative.org/deadwood/rules/duplicate-package/',
         data: {
           sameCode: false,
           copies: [

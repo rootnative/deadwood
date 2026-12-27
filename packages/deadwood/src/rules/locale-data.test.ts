@@ -172,7 +172,7 @@ describe('locale-data', () => {
           'the export has 40 locales, and the app code names 2: de, en-GB',
         chain: ['app/_layout.tsx', 'date-fns'],
         fix: 'Import only the locales that the app uses: de, en-GB.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/locale-data.md',
+        docs: 'https://rootnative.org/deadwood/rules/locale-data/',
         data: {
           folder: FOLDER,
           locales: [...CODES].sort(),

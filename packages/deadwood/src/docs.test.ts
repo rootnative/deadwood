@@ -1,4 +1,10 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -16,6 +22,9 @@ const LISTS = {
   'packages/deadwood/llms.txt': join(import.meta.dirname, '../llms.txt'),
 }
 const HOME = join(import.meta.dirname, '../../../site/src/pages/index.tsx')
+const PAGES = readdirSync(DOCS, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.md'))
+  .map((file) => join(DOCS, file))
 
 /** The first cell of each table row below a heading, with no backticks. */
 function firstCells(page: string, heading: string): string[] {
@@ -33,13 +42,31 @@ function firstCells(page: string, heading: string): string[] {
 
 // Another package on npm has the name `deadwood`, and it can remove code.
 it('gives no command that runs the other `deadwood` of npm', () => {
-  const pages = readdirSync(DOCS, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.md'))
-    .map((file) => join(DOCS, file))
-  expect(pages.length).toBeGreaterThan(0)
-  for (const file of [...pages, ...Object.values(LISTS), HOME]) {
+  expect(PAGES.length).toBeGreaterThan(0)
+  for (const file of [...PAGES, ...Object.values(LISTS), HOME]) {
     expect(readFileSync(file, 'utf8'), file).not.toMatch(/npx deadwood\b/)
   }
+})
+
+it('links to the pages of the site, and each one exists', () => {
+  // The build of the site makes these, and "Write a rule" has a sample rule.
+  const others = ['', 'llms.txt', 'llms-full.txt', 'rules/demo-data/']
+  let count = 0
+  for (const file of [...PAGES, ...Object.values(LISTS)]) {
+    const text = readFileSync(file, 'utf8')
+    expect(text, file).not.toContain('/deadwood/blob/main/docs/')
+    const links = text.matchAll(
+      /https:\/\/rootnative\.org\/deadwood\/([^\s)"'`]*)/g,
+    )
+    for (const [link, path = ''] of links) {
+      const page = path.replace(/[.,:]+$/, '')
+      if (others.includes(page)) continue
+      count++
+      const found = existsSync(join(DOCS, page.replace(/\/$/, '.md')))
+      expect(found, `${link} in ${file}`).toBe(true)
+    }
+  }
+  expect(count).toBeGreaterThan(0)
 })
 
 it.each(Object.entries(LISTS))('lists each rule in %s', (_, file) => {

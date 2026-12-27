@@ -41,7 +41,7 @@ const MIN_SAVING = 1024
 export const demoData: Rule = {
   id: 'demo-data',
   title: 'A file with demo data that the app ships',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/demo-data.md',
+  docs: 'https://rootnative.org/deadwood/rules/demo-data/',
   check(context) {
     const findings: RuleFinding[] = []
     for (const module of context.modulesOf(null)) {

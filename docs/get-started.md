@@ -39,7 +39,7 @@ Findings: 5
   icon-font        581 KB  MaterialDesignIcons.ttf: the app draws 1 of 7,448 glyphs
                            test-app/index.js → test-app/App.tsx → @react-native-vector-icons/material-design-icons
                            Fix: Draw the icon as an SVG path. Saves about 634 KB.
-                           https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
+                           https://rootnative.org/deadwood/rules/icon-font/
 ```
 
 1. The second line is the chain of imports. It starts at the first file of

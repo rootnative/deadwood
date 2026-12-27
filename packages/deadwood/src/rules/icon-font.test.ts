@@ -125,7 +125,7 @@ describe('icon-font', () => {
         message: 'the app draws 2 of 205 glyphs',
         chain: ['app/_layout.tsx', '@scope/icons'],
         fix: 'Draw the 2 icons as SVG paths.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
+        docs: 'https://rootnative.org/deadwood/rules/icon-font/',
         data: {
           glyphs: 205,
           names: ['close', 'home'],

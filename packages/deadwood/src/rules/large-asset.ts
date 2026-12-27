@@ -24,7 +24,7 @@ const WEBP_SAVING = 0.25
 export const largeAsset: Rule = {
   id: 'large-asset',
   title: 'A large image that the app can make smaller',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md',
+  docs: 'https://rootnative.org/deadwood/rules/large-asset/',
   check(context) {
     const findings: RuleFinding[] = []
     for (const asset of context.graph.assets.values()) {

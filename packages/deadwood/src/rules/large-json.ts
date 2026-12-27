@@ -8,7 +8,7 @@ const MAX_GZIP = 20 * 1024
 export const largeJson: Rule = {
   id: 'large-json',
   title: 'A large JSON module that the app loads at start',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/large-json.md',
+  docs: 'https://rootnative.org/deadwood/rules/large-json/',
   check(context) {
     const { graph } = context
     // The first load runs the bundles of the script tags of a page. An

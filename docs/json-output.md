@@ -67,7 +67,7 @@ All the sizes are in bytes.
     "test-app/generated/photo.png"
   ],
   "fix": "Convert it to WebP.",
-  "docs": "https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md",
+  "docs": "https://rootnative.org/deadwood/rules/large-asset/",
   "data": {
     "format": "png",
     "width": 300,
@@ -120,7 +120,7 @@ names in "data" with my code. Then propose a fix. Don't change a file yet.
 ```
 
 An agent can also read
-[llms.txt](https://raw.githubusercontent.com/rootnative/deadwood/main/packages/deadwood/llms.txt).
+[llms.txt](https://rootnative.org/deadwood/llms.txt).
 It has the commands, the fields and the rules for an agent in one short file.
 The npm package has the same file.
 

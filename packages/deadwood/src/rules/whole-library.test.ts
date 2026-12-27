@@ -131,7 +131,7 @@ describe('whole-library', () => {
         message: 'the app imports 2 of its 30 exports',
         chain: ['app/_layout.tsx', 'ui-kit'],
         fix: 'Import the 2 names from their own files, if the package has an entry for each, or turn on tree shaking in Expo.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/whole-library.md',
+        docs: 'https://rootnative.org/deadwood/rules/whole-library/',
         data: {
           names: ['C3', 'C7'],
           exports: 30,

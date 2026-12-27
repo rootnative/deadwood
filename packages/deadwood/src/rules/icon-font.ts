@@ -54,7 +54,7 @@ interface IconSet {
 export const iconFont: Rule = {
   id: 'icon-font',
   title: 'An icon font where the app draws a few of the glyphs',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md',
+  docs: 'https://rootnative.org/deadwood/rules/icon-font/',
   check(context) {
     const library =
       context.graph.platform === 'web' ? '' : ' with react-native-svg'

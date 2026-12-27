@@ -96,7 +96,7 @@ describe('large-json', () => {
         message: 'a JSON module that the app loads at start',
         chain: ['app/_layout.tsx', 'app/data/countries.json'],
         fix: 'Load it when the app needs it, with import() or fetch().',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/large-json.md',
+        docs: 'https://rootnative.org/deadwood/rules/large-json/',
         data: { bundle: written.files.entry, pages: ['index.html'] },
       },
     ])

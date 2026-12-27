@@ -9,7 +9,7 @@ platform has the feature, the polyfill is only weight.
 polyfill  3.1 KB  whatwg-fetch: a polyfill of fetch
                   app/_layout.tsx → whatwg-fetch
                   Fix: Remove the import of whatwg-fetch from the web build: all current browsers have fetch. If iOS or Android need it, import it in a .native.js file. Saves about 3.1 KB.
-                  https://github.com/rootnative/deadwood/blob/main/docs/rules/polyfill.md
+                  https://rootnative.org/deadwood/rules/polyfill/
 ```
 
 deadwood has a list of polyfill packages. Each row gives the feature, and

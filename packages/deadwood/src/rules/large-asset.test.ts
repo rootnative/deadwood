@@ -65,7 +65,7 @@ describe('large-asset', () => {
         message: 'an image of 4,000 × 3,000 px',
         chain: ['app/_layout.tsx', 'images/photo.png'],
         fix: 'Scale it down to 3,000 px on the long side.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md',
+        docs: 'https://rootnative.org/deadwood/rules/large-asset/',
         data: { format: 'png', width: 4000, height: 3000 },
       },
     ])

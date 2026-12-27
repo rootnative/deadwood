@@ -171,7 +171,7 @@ describe('run check', () => {
         /^ +Fix: Draw the 2 icons as SVG paths\. Saves about \d\d KB\.$/,
       ),
       expect.stringMatching(
-        /^ +https:\/\/github\.com\/rootnative\/deadwood\/blob\/main\/docs\/rules\/icon-font\.md$/,
+        /^ +https:\/\/rootnative\.org\/deadwood\/rules\/icon-font\/$/,
       ),
     ])
   })

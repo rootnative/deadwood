@@ -10,7 +10,7 @@ import of one name from the barrel ships all of the library.
 whole-library  64 KB  ui-kit: the app imports 11 of its 70 exports
                       app/_layout.tsx → ui-kit
                       Fix: Import the 11 names from their own files, if the package has an entry for each, or turn on tree shaking in Expo. Saves about 53 KB.
-                      https://github.com/rootnative/deadwood/blob/main/docs/rules/whole-library.md
+                      https://rootnative.org/deadwood/rules/whole-library/
 ```
 
 deadwood reports a library when all of these are true:

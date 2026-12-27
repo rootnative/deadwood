@@ -19,7 +19,7 @@ interface Copy {
 export const duplicatePackage: Rule = {
   id: 'duplicate-package',
   title: 'One package in the export two or more times',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md',
+  docs: 'https://rootnative.org/deadwood/rules/duplicate-package/',
   check(context) {
     const byPackage = new Map<string, Map<string, Copy>>()
     for (const module of context.graph.modules.values()) {

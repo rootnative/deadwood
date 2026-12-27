@@ -10,7 +10,7 @@ even when it needs the data later.
 large-json  31 KB  countries.json: a JSON module that the app loads at start
                    app/_layout.tsx → app/data/countries.json
                    Fix: Load it when the app needs it, with import() or fetch(). Saves about 31 KB.
-                   https://github.com/rootnative/deadwood/blob/main/docs/rules/large-json.md
+                   https://rootnative.org/deadwood/rules/large-json/
 ```
 
 deadwood reports a JSON module over 20 KB after gzip in a bundle of the

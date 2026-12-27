@@ -10,7 +10,7 @@ phone or a tablet can show.
 large-asset  300 KB  photo.png: an image of 4,000 × 3,000 px
                      app/_layout.tsx → images/photo.png
                      Fix: Scale it down to 3,000 px on the long side. Saves about 131 KB.
-                     https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md
+                     https://rootnative.org/deadwood/rules/large-asset/
 ```
 
 deadwood checks each PNG, JPEG, GIF, WebP and AVIF file over 100 KB. It

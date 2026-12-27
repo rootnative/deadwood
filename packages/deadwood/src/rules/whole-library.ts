@@ -31,7 +31,7 @@ const RESOLVED =
 export const wholeLibrary: Rule = {
   id: 'whole-library',
   title: 'A whole library where the app imports a few of its exports',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/whole-library.md',
+  docs: 'https://rootnative.org/deadwood/rules/whole-library/',
   check(context) {
     const findings: RuleFinding[] = []
     for (const barrel of context.graph.modules.values()) {

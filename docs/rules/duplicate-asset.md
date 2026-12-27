@@ -9,7 +9,7 @@ ships both, and on the web a page can load both.
 duplicate-asset  12 KB  logo.png: the same file is also at node_modules/ui-kit/assets/logo.png
                         app/_layout.tsx → ui-kit
                         Fix: Import the file from one place. Saves about 12 KB.
-                        https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-asset.md
+                        https://rootnative.org/deadwood/rules/duplicate-asset/
 ```
 
 deadwood compares the bytes of each asset file (SHA-256), not the names.

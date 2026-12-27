@@ -44,9 +44,7 @@ describe('rules', () => {
     (id, rule) => {
       const page = readFileSync(join(DOCS, `${id}.md`), 'utf8')
 
-      expect(rule.docs).toBe(
-        `https://github.com/rootnative/deadwood/blob/main/docs/rules/${id}.md`,
-      )
+      expect(rule.docs).toBe(`https://rootnative.org/deadwood/rules/${id}/`)
       expect(page.split(/\r?\n/).slice(0, 3)).toEqual([
         `# ${id}`,
         '',

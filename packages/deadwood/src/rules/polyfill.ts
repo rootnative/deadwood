@@ -206,7 +206,7 @@ export const POLYFILLS: readonly Polyfill[] = [
 export const polyfill: Rule = {
   id: 'polyfill',
   title: 'A polyfill of a feature that the platform has',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/polyfill.md',
+  docs: 'https://rootnative.org/deadwood/rules/polyfill/',
   check(context) {
     const web = context.graph.platform === 'web'
     const findings: RuleFinding[] = []

@@ -25,7 +25,7 @@ npx @rootnative/deadwood check dist --json
 - Always write `npx @rootnative/deadwood`. Without `@rootnative/`, `npx` can run another tool with the name `deadwood`, and that tool can remove code.
 - `expo export` clears its output folder first. When the project uses `dist` for something else, add `--output-dir <folder>` to the export, and give that folder to `check`.
 - The source maps have the source code of the app. Don't deploy that export, and don't commit it.
-- Before you change code, open the page in the `docs` field of the finding. It has the steps of the fix and the limits of the rule.
+- Before you change code, read the page of the rule. It has the steps of the fix and the limits of the rule. The links under "Rules" below give each page as Markdown. The `docs` field of a finding has the same page on the site.
 - Compare the names in `data` with the code. deadwood can't see a name that the code makes at run time, so a list of names can be too short.
 - `items` lists the heaviest parts of the app. It isn't a list of problems.
 - After a fix, make a new export and run `check` again. The finding must be gone, and `total.gzip` must be smaller. A new finding can show up, because deadwood shows only the larger one of two findings that one fix solves.
@@ -65,6 +65,9 @@ Exit codes: 0 for success, also with findings. 1 when the export is over the bud
 
 ## Docs
 
+The docs site is https://rootnative.org/deadwood/. The links below give its pages as Markdown.
+
+- [llms-full.txt](https://rootnative.org/deadwood/llms-full.txt): all the pages in one file.
 - [Get started](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/get-started.md): the first export and the first fix.
 - [iOS and Android](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/ios-and-android.md): the export command, and what is different from the web.
 - [Read the report](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/read-the-report.md): each part of the text output.

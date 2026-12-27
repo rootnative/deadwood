@@ -95,7 +95,7 @@ describe('polyfill', () => {
         message: 'a polyfill of fetch',
         chain: ['app/_layout.tsx', 'whatwg-fetch'],
         fix: 'Remove the import of whatwg-fetch from the web build: all current browsers have fetch. If iOS or Android need it, import it in a .native.js file.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/polyfill.md',
+        docs: 'https://rootnative.org/deadwood/rules/polyfill/',
         data: {
           feature: 'fetch',
           source:

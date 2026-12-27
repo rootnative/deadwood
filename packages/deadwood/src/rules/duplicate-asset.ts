@@ -7,7 +7,7 @@ const MIN_SAVING = 1024
 export const duplicateAsset: Rule = {
   id: 'duplicate-asset',
   title: 'One file in the export two or more times, under other names',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-asset.md',
+  docs: 'https://rootnative.org/deadwood/rules/duplicate-asset/',
   check(context) {
     const byHash = new Map<string, Asset[]>()
     for (const asset of context.graph.assets.values()) {

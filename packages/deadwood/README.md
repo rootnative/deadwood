@@ -6,6 +6,9 @@ deadwood finds the code and assets that a React Native or Expo app ships but
 doesn't use. For each finding, it tells you what it is, which import brings it
 in, how to cut it, and how much you save.
 
+[The docs](https://rootnative.org/deadwood/) show how to read the report, fix a
+finding, and run deadwood in CI.
+
 deadwood is in alpha. The output and the options can change between versions.
 
 ## What you need
@@ -38,7 +41,7 @@ Findings: 1
   icon-font  581 KB  MaterialDesignIcons.ttf: the app draws 26 of 7,448 glyphs
                      app/_layout.tsx → components/icon.tsx → @react-native-vector-icons/material-design-icons
                      Fix: Draw the 26 icons as SVG paths. Saves about 637 KB.
-                     https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md
+                     https://rootnative.org/deadwood/rules/icon-font/
 ```
 
 deadwood only reads the export. It changes no file, needs no network, and
@@ -48,7 +51,9 @@ Read the page of the rule before you remove something. It lists what the rule
 can't see, such as an icon name that your code makes at run time.
 
 The sizes are after gzip. On iOS and Android, they are from before Hermes
-compiles the code, so they aren't the download size of the app.
+compiles the code, so they aren't the download size of the app:
+[iOS and Android](https://rootnative.org/deadwood/ios-and-android/) has the
+details.
 
 ## Options
 
@@ -65,18 +70,22 @@ compiles the code, so they aren't the download size of the app.
 | 1 | The export is over the budget. |
 | 2 | The command line is wrong, or deadwood can't read the export. |
 
+[Options](https://rootnative.org/deadwood/options/) also explains each error
+message, and [JSON output](https://rootnative.org/deadwood/json-output/) lists
+each field.
+
 ## Rules
 
 | Rule | Finds |
 | --- | --- |
-| [`icon-font`](https://github.com/rootnative/deadwood/blob/main/docs/rules/icon-font.md) | An icon font where the app draws a few of the glyphs |
-| [`duplicate-asset`](https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-asset.md) | One file in the export two or more times, under other names |
-| [`duplicate-package`](https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-package.md) | One package in the export two or more times |
-| [`whole-library`](https://github.com/rootnative/deadwood/blob/main/docs/rules/whole-library.md) | A whole library where the app imports a few of its exports |
-| [`large-json`](https://github.com/rootnative/deadwood/blob/main/docs/rules/large-json.md) | A large JSON module that the app loads at start |
-| [`large-asset`](https://github.com/rootnative/deadwood/blob/main/docs/rules/large-asset.md) | A large image that the app can make smaller |
-| [`locale-data`](https://github.com/rootnative/deadwood/blob/main/docs/rules/locale-data.md) | The locales of a library that the app doesn’t use |
-| [`polyfill`](https://github.com/rootnative/deadwood/blob/main/docs/rules/polyfill.md) | A polyfill of a feature that the platform has |
+| [`icon-font`](https://rootnative.org/deadwood/rules/icon-font/) | An icon font where the app draws a few of the glyphs |
+| [`duplicate-asset`](https://rootnative.org/deadwood/rules/duplicate-asset/) | One file in the export two or more times, under other names |
+| [`duplicate-package`](https://rootnative.org/deadwood/rules/duplicate-package/) | One package in the export two or more times |
+| [`whole-library`](https://rootnative.org/deadwood/rules/whole-library/) | A whole library where the app imports a few of its exports |
+| [`large-json`](https://rootnative.org/deadwood/rules/large-json/) | A large JSON module that the app loads at start |
+| [`large-asset`](https://rootnative.org/deadwood/rules/large-asset/) | A large image that the app can make smaller |
+| [`locale-data`](https://rootnative.org/deadwood/rules/locale-data/) | The locales of a library that the app doesn’t use |
+| [`polyfill`](https://rootnative.org/deadwood/rules/polyfill/) | A polyfill of a feature that the platform has |
 
 ## Tell us what is wrong
 

@@ -34,7 +34,7 @@ interface Unit {
 export const localeData: Rule = {
   id: 'locale-data',
   title: 'The locales of a library that the app doesn’t use',
-  docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/locale-data.md',
+  docs: 'https://rootnative.org/deadwood/rules/locale-data/',
   check(context) {
     // Each locale folder of a package, and in it each locale: a file
     // (`locale/de.js`) or a folder (`locale/de/index.js`, `locale/de/_lib/…`).

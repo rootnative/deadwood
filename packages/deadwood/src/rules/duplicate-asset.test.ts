@@ -85,7 +85,7 @@ describe('duplicate-asset', () => {
         message: 'the same file is also at node_modules/ui-kit/assets/logo.png',
         chain: ['app/_layout.tsx', 'ui-kit'],
         fix: 'Import the file from one place.',
-        docs: 'https://github.com/rootnative/deadwood/blob/main/docs/rules/duplicate-asset.md',
+        docs: 'https://rootnative.org/deadwood/rules/duplicate-asset/',
         data: {
           copies: [
             { path: APP_COPY, chain: ['app/_layout.tsx', 'images/logo.png'] },
