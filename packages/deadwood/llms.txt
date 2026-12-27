@@ -1,0 +1,78 @@
+# deadwood
+
+> Finds the code and assets that a React Native or Expo app ships but doesn't use. deadwood reads an export of the Expo CLI. For each finding, it gives the size, the import that brings it in, the fix, and what the app saves.
+
+deadwood by Root Native is on npm as `@rootnative/deadwood`. It's a CLI. It uses no AI and no network, and it changes no file: the same export always gives the same report. It's in alpha, so the output and the options can change between versions.
+
+## Start
+
+You need Node.js 22.13 or later, and an app that the Expo CLI can export. We test deadwood with Expo SDK 57, 58 and 59. In the folder of the app:
+
+```sh
+npx expo export --platform web --source-maps
+npx @rootnative/deadwood check dist --json
+```
+
+For iOS or Android, the export also needs `--no-bytecode`:
+
+```sh
+npx expo export --platform android --source-maps --no-bytecode
+npx @rootnative/deadwood check dist --json
+```
+
+## Rules for an agent
+
+- Always write `npx @rootnative/deadwood`. Without `@rootnative/`, `npx` can run another tool with the name `deadwood`, and that tool can remove code.
+- `expo export` clears its output folder first. When the project uses `dist` for something else, add `--output-dir <folder>` to the export, and give that folder to `check`.
+- The source maps have the source code of the app. Don't deploy that export, and don't commit it.
+- Before you change code, open the page in the `docs` field of the finding. It has the steps of the fix and the limits of the rule.
+- Compare the names in `data` with the code. deadwood can't see a name that the code makes at run time, so a list of names can be too short.
+- `items` lists the heaviest parts of the app. It isn't a list of problems.
+- After a fix, make a new export and run `check` again. The finding must be gone, and `total.gzip` must be smaller. A new finding can show up, because deadwood shows only the larger one of two findings that one fix solves.
+
+## Options of check
+
+- `--json`: prints the report as JSON. All the sizes are in bytes.
+- `--platform <name>`: `web`, `ios` or `android`. Necessary when the folder has more than one of them.
+- `--budget <size>`: exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. With no page, as on iOS and Android, it measures the total.
+- `--top <number>`: the number of the heaviest items. The report always has all the findings.
+
+Exit codes: 0 for success, also with findings. 1 when the export is over the budget. 2 when the command line is wrong, or when deadwood can't read the export: the reason is on stderr.
+
+## The JSON
+
+- `findings`: the problems, the largest saving first. Each one has `rule`, `subject`, `size`, `saving`, `message`, `chain` (the import chain from the first file of the app), `fix`, `docs` and `data`.
+- `total`, `bundles`, `assets` and `pages`: the size of the export, with `bytes` and `gzip`.
+- `items`: each package, each asset and the code of the app, the heaviest first.
+- `problems`: what deadwood couldn't read. When it isn't empty, the report can miss something.
+
+## Rules
+
+- [`duplicate-asset`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/duplicate-asset.md): One file in the export two or more times, under other names.
+- [`duplicate-package`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/duplicate-package.md): One package in the export two or more times.
+- [`icon-font`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/icon-font.md): An icon font where the app draws a few of the glyphs.
+- [`large-asset`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/large-asset.md): A large image that the app can make smaller.
+- [`large-json`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/large-json.md): A large JSON module that the app loads at start.
+- [`locale-data`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/locale-data.md): The locales of a library that the app doesn’t use.
+- [`polyfill`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/polyfill.md): A polyfill of a feature that the platform has.
+- [`whole-library`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/whole-library.md): A whole library where the app imports a few of its exports.
+
+## Limits
+
+- deadwood doesn't read native code, such as pods and `.so` files.
+- It can't read the output of `npx react-native bundle`.
+- On iOS and Android, it measures the JavaScript before Hermes compiles it. Use the sizes to compare two exports, not as the download size of the app.
+
+## Docs
+
+- [Get started](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/get-started.md): the first export and the first fix.
+- [iOS and Android](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/ios-and-android.md): the export command, and what is different from the web.
+- [Read the report](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/read-the-report.md): each part of the text output.
+- [Run it in CI](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/ci.md): a budget, a GitHub Actions file, and how to fail on a finding.
+- [Options and exit codes](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/options.md): each option, and what to do for each error message.
+- [JSON output](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/json-output.md): each field.
+
+## Optional
+
+- [Write a rule](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/write-a-rule.md): how to add a rule to deadwood.
+- [Changelog](https://raw.githubusercontent.com/rootnative/deadwood/main/packages/deadwood/CHANGELOG.md): the changes in each version.

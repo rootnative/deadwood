@@ -201,8 +201,11 @@ Write in "Limits" what the rule can't see. When the finding has `data`, add the
 section "JSON output" with a table of the fields. The page appears on the site
 by itself.
 
-Also add a row for the rule to the table in the `README.md` of the repository,
-and in `packages/deadwood/README.md`.
+Also add the rule to the lists in three other files. A test checks them:
+
+- `README.md`
+- `packages/deadwood/README.md`
+- `packages/deadwood/llms.txt`
 
 ## 5. Check it
 

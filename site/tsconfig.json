@@ -4,6 +4,7 @@
     "lib": ["ES2023", "DOM"],
     "jsx": "preserve",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["@docusaurus/module-type-aliases"],
     "paths": { "@site/*": ["./*"] }
   },

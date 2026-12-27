@@ -5,10 +5,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { run } from './cli'
 import { readExport } from './export/read'
+import { rules } from './rules/index'
 import { createContext } from './rules/rule'
 import { writeExport } from './testing/write-export'
 
 const DOCS = join(import.meta.dirname, '../../../docs')
+const LISTS = {
+  'README.md': join(import.meta.dirname, '../../../README.md'),
+  'packages/deadwood/README.md': join(import.meta.dirname, '../README.md'),
+  'packages/deadwood/llms.txt': join(import.meta.dirname, '../llms.txt'),
+}
 
 /** The first cell of each table row below a heading, with no backticks. */
 function firstCells(page: string, heading: string): string[] {
@@ -29,18 +35,34 @@ it('gives no command that runs the other `deadwood` of npm', () => {
   const pages = readdirSync(DOCS, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.md'))
     .map((file) => join(DOCS, file))
-  const readmes = ['../README.md', '../../../README.md'].map((file) =>
-    join(import.meta.dirname, file),
-  )
   expect(pages.length).toBeGreaterThan(0)
-  for (const file of [...pages, ...readmes]) {
+  for (const file of [...pages, ...Object.values(LISTS)]) {
     expect(readFileSync(file, 'utf8'), file).not.toMatch(/npx deadwood\b/)
   }
 })
 
-describe('docs/options.md', () => {
-  const help = run(['help']).stdout
+it.each(Object.entries(LISTS))('lists each rule in %s', (_, file) => {
+  const text = readFileSync(file, 'utf8')
+  const listed = [...text.matchAll(/^[|-] \[`([a-z-]+)`\]\(/gm)]
+  expect(listed.map(([, id]) => id).sort()).toEqual(
+    rules.map((rule) => rule.id).sort(),
+  )
+  for (const rule of rules) expect(text).toContain(rule.title)
+})
 
+const help = run(['help']).stdout
+
+it('has each option of the help in llms.txt', () => {
+  const text = readFileSync(LISTS['packages/deadwood/llms.txt'], 'utf8')
+  const options = [...help.matchAll(/^ {2}(--\S+(?: <\w+>)?)/gm)]
+  const listed = [...text.matchAll(/^- `(--[^`]+)`:/gm)]
+  expect(options.length).toBeGreaterThan(0)
+  expect(listed.map(([, option]) => option).sort()).toEqual(
+    options.map(([, option]) => option).sort(),
+  )
+})
+
+describe('docs/options.md', () => {
   it('has each option of the help, and no other', () => {
     const options = [...help.matchAll(/^ {2}(--\S+(?: <\w+>)?)/gm)]
     expect(options.length).toBeGreaterThan(0)

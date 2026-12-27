@@ -119,5 +119,10 @@ Read deadwood.json. For each finding, open the page in "docs" and compare the
 names in "data" with my code. Then propose a fix. Don't change a file yet.
 ```
 
+An agent can also read
+[llms.txt](https://raw.githubusercontent.com/rootnative/deadwood/main/packages/deadwood/llms.txt).
+It has the commands, the fields and the rules for an agent in one short file.
+The npm package has the same file.
+
 The JSON has the names of your files and packages. Make sure that you can share
 them before you send it to a service.

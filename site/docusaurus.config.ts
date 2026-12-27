@@ -2,6 +2,8 @@ import type * as Preset from '@docusaurus/preset-classic'
 import type { Config } from '@docusaurus/types'
 import { themes } from 'prism-react-renderer'
 
+import { llmsPlugin } from './llms.ts'
+
 // Docusaurus adds `baseUrl` to `favicon`, but not to a `headTags` href.
 const baseUrl = '/deadwood/'
 
@@ -76,6 +78,8 @@ const config: Config = {
       } satisfies Preset.Options,
     ],
   ],
+
+  plugins: [llmsPlugin],
 
   themes: [
     [

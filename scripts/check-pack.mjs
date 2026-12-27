@@ -1,8 +1,8 @@
 // Checks the files that the published package would ship: each entry point of
-// package.json (main, types, bin, exports), the README, the CHANGELOG and the
-// LICENSE, and no other file outside `dist`. It packs with `--dry-run` and
-// `--ignore-scripts`, so it builds nothing and publishes nothing: run it after
-// the build.
+// package.json (main, types, bin, exports), the README, the CHANGELOG, the
+// LICENSE and llms.txt, and no other file outside `dist`. It packs with
+// `--dry-run` and `--ignore-scripts`, so it builds nothing and publishes
+// nothing: run it after the build.
 //
 //   node scripts/check-pack.mjs
 
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const folder = path.join(import.meta.dirname, '../packages/deadwood')
-const MUST = ['README.md', 'CHANGELOG.md', 'LICENSE']
+const MUST = ['README.md', 'CHANGELOG.md', 'LICENSE', 'llms.txt']
 const MAY = /^dist\//
 // Never in the package, also inside `dist`.
 const NEVER = /(^|\/)(src|testing|node_modules|\.turbo)\/|\.test\.|\.map$/
