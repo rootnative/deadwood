@@ -447,23 +447,80 @@ describe('readExport', () => {
     ])
   })
 
-  it('counts a bundle with a source map that has no sections as overhead', () => {
-    writeExport(dist, {
+  describe('a flat source map', () => {
+    // A module of two lines, and 20 modules in a row with no mapping: the next
+    // mapping then has a number with two digits.
+    const FLAT: ExportSpec = {
       bundles: [
         {
           name: 'entry',
-          modules: [{ id: 1, path: '/app/a.ts' }],
-          map: 'plain',
+          map: 'flat',
+          scripts: [
+            { path: '__prelude__', code: 'var __DEV__=false' },
+            { path: '/node_modules/metro/require.js', code: 'var a=1,\nb=2' },
+          ],
+          modules: [
+            { id: 1, path: '/app/index.tsx', deps: [2, 3], source: 'a()' },
+            {
+              id: 2,
+              path: '/node_modules/types/index.js',
+              mapped: false,
+              source: 'export {}',
+            },
+            {
+              id: 3,
+              path: '/app/text.ts',
+              body: 'm.exports=`one\ntwo`',
+              deps: Array.from({ length: 40 }, (_, i) => 10 + i),
+            },
+            ...Array.from({ length: 40 }, (_, i) => ({
+              id: 10 + i,
+              path: `/node_modules/kit/${i}.js`,
+              mapped: i >= 20,
+            })),
+          ],
+          roots: [1],
         },
       ],
-    })
-    const graph = readExport(dist)
+    }
 
-    expect(graph.modules.size).toBe(0)
-    expect(graph.bundles[0]?.overhead).toBe(graph.bundles[0]?.bytes)
-    expect(graph.problems).toEqual([
-      expect.stringContaining('the source map has no sections'),
-    ])
+    it('gives the same modules as an index source map', () => {
+      const read = (folder: string, map: 'flat' | 'index') => {
+        const target = join(dist, folder)
+        const [bundle] = FLAT.bundles
+        writeExport(target, {
+          bundles: bundle ? [{ ...bundle, map }] : [],
+        })
+        return readExport(target)
+      }
+      const flat = read('flat', 'flat')
+      const index = read('index', 'index')
+
+      expect(flat.modules.size).toBe(43)
+      expect([...flat.modules]).toEqual([...index.modules])
+      expect(flat.bundles).toEqual(index.bundles)
+      expect(flat.roots).toEqual([1])
+      expect(flat.problems).toEqual([])
+    })
+
+    it.each<[string, (map: { sources: string[]; mappings: string }) => void]>([
+      ['has another order', (map) => map.sources.splice(2, 0, '/app/new.ts')],
+      ['has too few sources', (map) => map.sources.splice(3)],
+      ['has no mappings', (map) => (map.mappings = '')],
+    ])('counts the bundle as overhead when it %s', (_, change) => {
+      const { files } = writeExport(dist, FLAT)
+      const file = join(dist, `${files.entry}.map`)
+      const map = JSON.parse(readFileSync(file, 'utf8'))
+      change(map)
+      writeFileSync(file, JSON.stringify(map))
+      const graph = readExport(dist)
+
+      expect(graph.modules.size).toBe(0)
+      expect(graph.bundles[0]?.overhead).toBe(graph.bundles[0]?.bytes)
+      expect(graph.problems).toEqual([
+        expect.stringContaining("the source map doesn't match the modules"),
+      ])
+    })
   })
 
   it('asks for --source-maps when a bundle has no source map', () => {

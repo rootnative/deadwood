@@ -1,4 +1,4 @@
-import { mkdtempSync, renameSync, rmSync } from 'node:fs'
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -325,6 +325,24 @@ describe('run check', () => {
     expect(result.stdout).toBe('')
     expect(result.stderr).toMatch(/^deadwood: .* has no bundles/)
     expect(result.stderr).toContain('expo export --platform web --source-maps')
+  })
+
+  it('gives exit code 2, not an empty report, when it can read no module', () => {
+    const { files } = writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [{ id: 1, path: '/app/index.tsx' }],
+          map: 'flat',
+        },
+      ],
+    })
+    writeFileSync(join(dist, `${files.entry}.map`), '{"version":3}')
+    const result = run(['check', dist])
+
+    expect(result).toMatchObject({ code: 2, stdout: '' })
+    expect(result.stderr).toMatch(/^deadwood: can't read the modules of /)
+    expect(result.stderr).toContain("the source map doesn't match the modules")
   })
 
   const writeFor = (platform: string) =>

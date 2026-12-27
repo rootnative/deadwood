@@ -19,6 +19,8 @@ export interface ModuleSpec {
   padding?: number
   /** The original source in the source map. `null` leaves it out. The default is the body. */
   source?: string | null
+  /** `false` leaves the module out of the mappings of a flat source map. */
+  mapped?: boolean
   /**
    * Makes an asset module: it exports this path, and the helper writes the
    * file. Two assets with the same `seed` have the same bytes. The default
@@ -48,8 +50,8 @@ export interface BundleSpec {
   scripts?: { path: string; code: string }[]
   /** The modules that the bundle runs at its end, as `__r(id)`. */
   roots?: number[]
-  /** `plain` writes a source map with no sections, and `none` writes no map. */
-  map?: 'index' | 'plain' | 'none'
+  /** `flat` writes one list of sources, as Expo SDK 57 does. `none` writes no map. */
+  map?: 'index' | 'flat' | 'none'
 }
 
 export interface ExportSpec {
@@ -129,12 +131,14 @@ export function writeExport(dist: string, spec: ExportSpec): WrittenExport {
     const map = b.map ?? 'index'
     if (map === 'index') {
       writeJson(join(dist, `${file}.map`), { version: 3, sections })
-    } else if (map === 'plain') {
+    } else if (map === 'flat') {
+      const unmapped = (b.modules ?? []).filter((m) => m.mapped === false)
       writeJson(join(dist, `${file}.map`), {
         version: 3,
         sources: sections.map((s) => s.map.sources[0]),
+        sourcesContent: sections.map((s) => s.map.sourcesContent[0]),
         names: [],
-        mappings: '',
+        mappings: flatMappings(sections, new Set(unmapped.map((m) => m.path))),
       })
     }
   }
@@ -171,6 +175,32 @@ function sectionMap(path: string, source: string | null) {
     names: [],
     mappings: '',
   }
+}
+
+/** One segment at the start of each section that isn't in `unmapped`. */
+function flatMappings(
+  sections: Section[],
+  unmapped: ReadonlySet<string>,
+): string {
+  const lines: string[] = []
+  let last = 0
+  sections.forEach(({ offset, map }, i) => {
+    while (lines.length <= offset.line) lines.push('')
+    if (unmapped.has(map.sources[0] ?? '')) return
+    lines[offset.line] = `A${encodeVlq(i - last)}AA`
+    last = i
+  })
+  return lines.join(';')
+}
+
+function encodeVlq(value: number): string {
+  let rest = value < 0 ? (-value << 1) | 1 : value << 1
+  let out = ''
+  do {
+    out += ALPHABET[(rest & 31) | (rest > 31 ? 32 : 0)]
+    rest >>>= 5
+  } while (rest > 0)
+  return out
 }
 
 /** The line and the column (in UTF-16 code units, as in a source map) where `code` ends. */

@@ -12,11 +12,21 @@ export type Platform = (typeof PLATFORMS)[number]
 
 const BUNDLES = '_expo/static/js'
 
-interface IndexMap {
-  sections?: {
-    offset: { line: number; column: number }
-    map: { sources?: (string | null)[]; sourcesContent?: (string | null)[] }
-  }[]
+interface FlatMap {
+  sources?: (string | null)[]
+  sourcesContent?: (string | null)[]
+  mappings?: string
+}
+
+interface SourceMap extends FlatMap {
+  sections?: { offset: { line: number; column: number }; map: FlatMap }[]
+}
+
+/** Where a module or a script starts in the bundle, and the file it comes from. */
+interface Start {
+  at: number
+  path: string | null
+  source: string | null
 }
 
 // The end of a Metro module: `},<id>,[<dependency ids>]);`, or for a
@@ -46,9 +56,8 @@ export function platformsOf(dist: string): Platform[] {
 
 /**
  * Reads the module graph of one platform of an `expo export --source-maps`.
- * Each source map of Metro is an index map with one section for each
- * module: the section gives the file and the start of the module, and the
- * end of the module gives its id and its dependencies.
+ * The source map gives the file and the start of each module, and the end of
+ * the module gives its id and its dependencies.
  */
 export function readExport(dist: string, platform = 'web'): ExportGraph {
   const folder = `/${BUNDLES}/${platform}`
@@ -115,7 +124,7 @@ function readBundle(
   graph: ExportGraph,
   file: string,
   data: Buffer,
-  map: IndexMap,
+  map: SourceMap,
 ) {
   const name = file.split('/').pop()
   const bundle: Bundle = {
@@ -126,24 +135,18 @@ function readBundle(
     overhead: 0,
   }
   graph.bundles.push(bundle)
-  if (!map.sections) {
+
+  const code = data.toString('utf8')
+  const starts = map.sections
+    ? sectionStarts(map.sections, code)
+    : flatStarts(map, code)
+  if (!starts) {
     graph.problems.push(
-      `${name}: the source map has no sections, so its modules are unknown.`,
+      `${name}: the source map doesn't match the modules, so they are unknown.`,
     )
     bundle.overhead = data.length
     return
   }
-
-  const code = data.toString('utf8')
-  const lineStarts = [0]
-  for (let i = 0; i < code.length; i++)
-    if (code.charCodeAt(i) === 10) lineStarts.push(i + 1)
-  // Source map offsets count UTF-16 code units, as JavaScript strings do.
-  const starts = map.sections.map((s) => ({
-    at: (lineStarts[s.offset.line] ?? code.length) + s.offset.column,
-    path: s.map.sources?.[0] ?? null,
-    source: s.map.sourcesContent?.[0] ?? null,
-  }))
 
   let moduleBytes = 0
   let unread = 0
@@ -217,6 +220,89 @@ function readBundle(
       if (!graph.roots.includes(id)) graph.roots.push(id)
     }
   }
+}
+
+/** An index map has one section for each module and each script. */
+function sectionStarts(
+  sections: NonNullable<SourceMap['sections']>,
+  code: string,
+): Start[] {
+  const lineStarts = lineStartsOf(code)
+  // Source map offsets count UTF-16 code units, as JavaScript strings do.
+  return sections.map((s) => ({
+    at: (lineStarts[s.offset.line] ?? code.length) + s.offset.column,
+    path: s.map.sources?.[0] ?? null,
+    source: s.map.sourcesContent?.[0] ?? null,
+  }))
+}
+
+/**
+ * A flat map, as in Expo SDK 57, has one list of sources: the scripts, then
+ * the modules in the order of the bundle. Each module starts on a new line. A
+ * module with no code of its own, such as a file of types, has no mapping, so
+ * only the order gives its file. The mappings of the other modules must
+ * agree with the order: `null` when they don't.
+ */
+function flatStarts(map: FlatMap, code: string): Start[] | null {
+  const sources = map.sources ?? []
+  const lineStarts = lineStartsOf(code)
+  const lines = [...lineStarts.keys()].filter((line) =>
+    code.startsWith('__d(', lineStarts[line]),
+  )
+  const scripts = sources.length - lines.length
+  const mapped = firstSources(map.mappings ?? '')
+  const inOrder = lines.every(
+    (line, k) => (mapped[line] ?? scripts + k) === scripts + k,
+  )
+  const hasMapping = lines.some((line) => mapped[line] !== undefined)
+  if (scripts < 0 || !inOrder || (lines.length > 0 && !hasMapping)) return null
+  return lines.map((line, k) => ({
+    at: lineStarts[line] as number,
+    path: sources[scripts + k] ?? null,
+    source: map.sourcesContent?.[scripts + k] ?? null,
+  }))
+}
+
+function lineStartsOf(code: string): number[] {
+  const starts = [0]
+  for (let i = 0; i < code.length; i++)
+    if (code.charCodeAt(i) === 10) starts.push(i + 1)
+  return starts
+}
+
+/** For each line of a bundle, the index of the first source in its mappings. */
+function firstSources(mappings: string): (number | undefined)[] {
+  let source = 0
+  return mappings.split(';').map((line) => {
+    let first: number | undefined
+    for (const segment of line.split(',')) {
+      // Each segment gives the change from the segment before it.
+      const change = decodeVlq(segment)[1]
+      if (change === undefined) continue
+      source += change
+      first ??= source
+    }
+    return first
+  })
+}
+
+const BASE64 =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+/** The numbers of one segment: https://tc39.es/ecma426/#sec-base64-vlq */
+function decodeVlq(segment: string): number[] {
+  const numbers: number[] = []
+  let value = 0
+  let shift = 0
+  for (const char of segment) {
+    const digit = BASE64.indexOf(char)
+    value |= (digit & 31) << shift
+    shift += 5
+    if (digit & 32) continue
+    numbers.push(value & 1 ? -(value >>> 1) : value >>> 1)
+    value = shift = 0
+  }
+  return numbers
 }
 
 function parseDependencies(raw: string) {
@@ -363,9 +449,9 @@ function readAsset(graph: ExportGraph, path: string, files: string[]): Asset {
   return asset
 }
 
-function readMap(file: string): IndexMap {
+function readMap(file: string): SourceMap {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as IndexMap
+    return JSON.parse(readFileSync(file, 'utf8')) as SourceMap
   } catch {
     throw new DeadwoodError(`${file} isn't a source map in JSON.`)
   }

@@ -113,6 +113,16 @@ function check(args: readonly string[]): CliResult {
   try {
     const folder = dist ?? 'dist'
     const graph = readExport(folder, platform ?? onlyPlatform(folder))
+    // A report with no module says "No findings", which looks like a good result.
+    if (graph.modules.size === 0) {
+      throw new DeadwoodError(
+        [
+          `can't read the modules of ${folder}.`,
+          ...graph.problems,
+          'Tell us about it: https://github.com/rootnative/deadwood/issues',
+        ].join('\n  '),
+      )
+    }
     const report = buildReport(graph, { budget })
     const stdout = json
       ? formatJson(report, { top })
