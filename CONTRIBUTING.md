@@ -8,7 +8,7 @@ each step. A report of a wrong finding helps us just as much:
 
 ## Setup
 
-You need Node.js 22.13 or later, and pnpm 10.
+You need Node.js 24 (the version in `.nvmrc`) and pnpm 10.
 
 ```bash
 git clone https://github.com/rootnative/deadwood.git
