@@ -1,3 +1,5 @@
+import { inspect } from 'node:util'
+
 import { DeadwoodError } from './errors'
 import {
   PLATFORMS,
@@ -13,11 +15,13 @@ import { formatText } from './report/text'
 import { version } from './version'
 
 export interface CliResult {
-  /** 0 on success, 1 when the export is over the budget, 2 on a usage error. */
+  /** 0 on success, 1 when the export is over the budget, 2 when there is no report. */
   code: number
   stdout: string
   stderr: string
 }
+
+const ISSUES = 'https://github.com/rootnative/deadwood/issues'
 
 const HELP = `deadwood ${version}
 Finds the code and assets that a React Native or Expo app ships but doesn't use.
@@ -65,6 +69,9 @@ export function run(args: readonly string[]): CliResult {
 }
 
 function check(args: readonly string[]): CliResult {
+  if (args.includes('--help') || args.includes('-h')) {
+    return { code: 0, stdout: HELP, stderr: '' }
+  }
   let dist: string | undefined
   let top: number | undefined
   let budget: number | undefined
@@ -95,7 +102,8 @@ function check(args: readonly string[]): CliResult {
           '--platform needs web, ios or android, such as "--platform ios".',
         )
       }
-    } else if (arg === '--json') {
+    } else if (name === '--json') {
+      if (inline !== undefined) return usageError('--json takes no value.')
       json = true
     } else if (arg.startsWith('-')) {
       return usageError(
@@ -119,7 +127,7 @@ function check(args: readonly string[]): CliResult {
         [
           `can't read the modules of ${folder}.`,
           ...graph.problems,
-          'Tell us about it: https://github.com/rootnative/deadwood/issues',
+          `Tell us about it: ${ISSUES}`,
         ].join('\n  '),
       )
     }
@@ -130,7 +138,7 @@ function check(args: readonly string[]): CliResult {
     return { code: report.budget?.over ? 1 : 0, stdout, stderr: '' }
   } catch (error) {
     if (error instanceof DeadwoodError) return usageError(error.message)
-    throw error
+    return unexpectedError(error)
   }
 }
 
@@ -151,4 +159,15 @@ function onlyPlatform(dist: string): Platform {
 
 function usageError(message: string): CliResult {
   return { code: 2, stdout: '', stderr: `deadwood: ${message}\n` }
+}
+
+// Node.js ends with exit code 1 when nothing catches an error. That code says
+// "over the budget" here.
+function unexpectedError(error: unknown): CliResult {
+  const message = error instanceof Error ? error.message : String(error)
+  return {
+    code: 2,
+    stdout: '',
+    stderr: `deadwood: an unexpected error stopped the check: ${message}\n  Tell us about it: ${ISSUES}\n\n${inspect(error)}\n`,
+  }
 }

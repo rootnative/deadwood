@@ -1,7 +1,7 @@
 import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import pkg from '../package.json'
 import { run } from './cli'
@@ -55,6 +55,7 @@ describe('run check', () => {
     dist = mkdtempSync(join(tmpdir(), 'deadwood-cli-'))
   })
   afterEach(() => {
+    vi.restoreAllMocks()
     rmSync(dist, { recursive: true, force: true })
   })
 
@@ -313,6 +314,8 @@ describe('run check', () => {
     [['--platform='], '--platform needs web, ios or android'],
     [['--tpo', '3'], '"--tpo" isn\'t an option of check'],
     [['-x'], '"-x" isn\'t an option of check'],
+    [['--json=false'], '--json takes no value'],
+    [['--json='], '--json takes no value'],
     [['dist', 'build'], 'it got two folders: dist and build'],
   ])('gives exit code 2 for %j', (args, message) => {
     const result = run(['check', ...args])
@@ -320,6 +323,34 @@ describe('run check', () => {
     expect(result.code).toBe(2)
     expect(result.stdout).toBe('')
     expect(result.stderr).toContain(message)
+  })
+
+  it('gives exit code 2, not 1, when an unexpected error stops the check', () => {
+    writeApp()
+    const [rule] = rules
+    if (!rule) throw new Error('no rule')
+    vi.spyOn(rule, 'check').mockImplementation(() => {
+      throw new TypeError('no such field')
+    })
+    const result = run(['check', dist, '--budget', '1kb', '--json'])
+
+    expect(result.code).toBe(2)
+    expect(result.stdout).toBe('')
+    expect(result.stderr.split('\n').slice(0, 2)).toEqual([
+      `deadwood: an unexpected error stopped the check: The rule ${rule.id} failed: no such field`,
+      '  Tell us about it: https://github.com/rootnative/deadwood/issues',
+    ])
+    // The place in the code that failed, not only the place that caught it.
+    expect(result.stderr).toMatch(/TypeError: no such field\n\s+at /)
+  })
+
+  it.each([
+    [['--help']],
+    [['-h']],
+    [['dist', '--help']],
+    [['--top', '--help']],
+  ])('prints the help for check with %j', (args) => {
+    expect(run(['check', ...args])).toEqual(run(['help']))
   })
 
   it('gives exit code 2 and the export command for a folder with no export', () => {

@@ -32,13 +32,13 @@ can also write an option with an equals sign, such as `--budget=900kb`.
 | --- | --- |
 | 0 | The command was successful. A finding doesn't change the exit code |
 | 1 | The export is over the budget |
-| 2 | The command line is wrong, or deadwood can't read the export |
+| 2 | There is no report: the command line is wrong, deadwood can't read the export, or an unexpected error stopped it |
 
 To fail on a finding, see [Run it in CI](ci.md#fail-on-a-finding).
 
 ## When deadwood can't read the export
 
-deadwood then prints the reason, with exit code 2:
+deadwood then prints the reason on stderr, with exit code 2:
 
 | Message | What to do |
 | --- | --- |
@@ -47,6 +47,7 @@ deadwood then prints the reason, with exit code 2:
 | `is Hermes bytecode` | Add `--no-bytecode` to the export. See [iOS and Android](ios-and-android.md) |
 | `has more than one platform` | Choose one with `--platform` |
 | `can't read the modules` | [Open an issue](https://github.com/rootnative/deadwood/issues) with the message and your Expo SDK |
+| `an unexpected error stopped the check` | When the message names a file, check that you can open it. If not, [open an issue](https://github.com/rootnative/deadwood/issues) with the message |
 
 deadwood reads only an export of the Expo CLI. It can't read the output of
 `npx react-native bundle` yet.

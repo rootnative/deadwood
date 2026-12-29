@@ -37,7 +37,7 @@ npx @rootnative/deadwood check dist --json
 - `--budget <size>`: exit code 1 when the heaviest page is above this size after gzip, such as `900kb` or `1.5mb`. With no page, as on iOS and Android, it measures the total.
 - `--top <number>`: the number of the heaviest items. The report always has all the findings.
 
-Exit codes: 0 for success, also with findings. 1 when the export is over the budget. 2 when the command line is wrong, or when deadwood can't read the export: the reason is on stderr.
+Exit codes: 0 for success, also with findings. 1 when the export is over the budget. 2 when there is no report, because the command line is wrong, deadwood can't read the export, or an unexpected error stopped it: the reason is on stderr.
 
 ## The JSON
 

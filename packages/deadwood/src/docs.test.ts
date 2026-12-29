@@ -126,6 +126,36 @@ afterEach(() => {
   rmSync(dist, { recursive: true, force: true })
 })
 
+describe('the exit codes', () => {
+  it('are the same in the CLI, the tables and llms.txt', () => {
+    writeExport(dist, {
+      bundles: [
+        { name: 'entry', modules: [{ id: 1, path: '/index.js' }], roots: [1] },
+      ],
+    })
+    const codes = [
+      ['check', dist],
+      ['check', dist, '--budget', '1b'],
+      ['check', dist, '--no-such-option'],
+    ].map((args) => run(args).code)
+    const codesIn = (file: string, pattern: RegExp) =>
+      [...readFileSync(file, 'utf8').matchAll(pattern)].map((m) => Number(m[1]))
+
+    expect(codes).toEqual([0, 1, 2])
+    for (const file of [
+      join(DOCS, 'options.md'),
+      LISTS['packages/deadwood/README.md'],
+    ]) {
+      expect(codesIn(file, /^\| (\d) \|/gm), file).toEqual(codes)
+    }
+    const llms = codesIn(
+      LISTS['packages/deadwood/llms.txt'],
+      /(?<=^Exit codes:.*)\b(\d) (?:for|when)\b/gm,
+    )
+    expect(llms).toEqual(codes)
+  })
+})
+
 describe('docs/json-output.md', () => {
   it('has each field of the JSON, and no other', () => {
     const logo = { bytes: 4000, seed: 1 }

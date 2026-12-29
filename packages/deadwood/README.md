@@ -68,7 +68,7 @@ details.
 | --- | --- |
 | 0 | The command was successful. A finding doesn't change the exit code. |
 | 1 | The export is over the budget. |
-| 2 | The command line is wrong, or deadwood can't read the export. |
+| 2 | There is no report: the command line is wrong, deadwood can't read the export, or an unexpected error stopped it. |
 
 [Options](https://rootnative.org/deadwood/options/) also explains each error
 message, and [JSON output](https://rootnative.org/deadwood/json-output/) lists
