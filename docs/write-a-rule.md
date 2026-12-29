@@ -85,8 +85,7 @@ saving.
 ## 2. Add it to the list
 
 Import the rule in `packages/deadwood/src/rules/index.ts`, and add it to the
-`rules` array. Then export it in `packages/deadwood/src/index.ts`, next to the
-other rules.
+`rules` array.
 
 ## 3. Write the tests
 

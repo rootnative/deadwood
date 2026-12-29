@@ -2,18 +2,15 @@ import { defineConfig } from 'tsup'
 
 export default defineConfig({
   entry: {
-    index: 'src/index.ts',
     bin: 'src/bin.ts',
+    // For local scripts that call the reader. The package leaves it out: its
+    // public API is the CLI.
+    index: 'src/index.ts',
   },
   format: 'esm',
   platform: 'node',
   target: 'node22',
   outDir: 'dist',
-  dts: {
-    entry: {
-      index: 'src/index.ts',
-    },
-  },
   clean: true,
   sourcemap: false,
 })

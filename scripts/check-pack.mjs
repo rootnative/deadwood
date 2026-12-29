@@ -13,8 +13,10 @@ import path from 'node:path'
 const folder = path.join(import.meta.dirname, '../packages/deadwood')
 const MUST = ['README.md', 'CHANGELOG.md', 'LICENSE', 'llms.txt']
 const MAY = /^dist\//
-// Never in the package, also inside `dist`.
-const NEVER = /(^|\/)(src|testing|node_modules|\.turbo)\/|\.test\.|\.map$/
+// Never in the package, also inside `dist`. `dist/index.js` is only for local
+// scripts: the package has no import API.
+const NEVER =
+  /(^|\/)(src|testing|node_modules|\.turbo)\/|\.test\.|\.map$|^dist\/index\./
 
 /** Each file path that package.json names as an entry point. */
 function entryPoints(manifest) {
