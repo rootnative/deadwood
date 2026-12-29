@@ -33,8 +33,33 @@ import { de } from 'date-fns/locale/de'
 import { enGB } from 'date-fns/locale/en-GB'
 ```
 
-When a library of your app imports all the locales, the chain names it.
-Look for an option of that library that takes the locales from you.
+### When a library imports the locales
+
+The fix then names the library. Look for an option or an entry of it that has
+fewer locales. When there is none, ask the library to add one.
+
+Until then, Metro can leave the locales out. For example, each entry of zod 4
+exports all of its locales. With this `metro.config.js`, zod has only English:
+
+```js
+const { getDefaultConfig } = require('expo/metro-config')
+
+const config = getDefaultConfig(__dirname)
+
+config.resolver.resolveRequest = (context, name, platform) => {
+  const fromZod = context.originModulePath.includes('/node_modules/zod/')
+  if (fromZod && /\/locales\/index\.c?js$/.test(name)) {
+    const english = name.replace('index', 'en')
+    return context.resolveRequest(context, english, platform)
+  }
+  return context.resolveRequest(context, name, platform)
+}
+
+module.exports = config
+```
+
+The error messages of zod stay in English. Don't use this when your code
+reads `z.locales`.
 
 ## How deadwood finds the locales in use
 

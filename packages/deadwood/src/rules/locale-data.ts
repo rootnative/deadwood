@@ -1,6 +1,6 @@
 import type { Module } from '../export/types'
 import { grouped } from '../report/text'
-import type { Rule, RuleFinding } from './rule'
+import type { Rule, RuleContext, RuleFinding } from './rule'
 
 /** Fewer locales cost little. */
 const MIN_LOCALES = 5
@@ -90,10 +90,7 @@ export const localeData: Rule = {
             ? `the export has ${grouped(all.length)} locales, and the app code names ${grouped(used.length)}: ${usedCodes.join(', ')}`
             : `the export has ${grouped(all.length)} locales, and the app code names none`,
         chain: context.chain(cut),
-        fix:
-          used.length > 0
-            ? `Import only the locales that the app uses: ${usedCodes.join(', ')}.`
-            : 'Import only the locales that the app uses.',
+        fix: fixFor(pkg, importerOf(context, pkg, dropped), usedCodes),
         saving: { bytes: gone.bytes, gzip: gone.gzip },
         removes: gone,
         data: {
@@ -106,6 +103,81 @@ export const localeData: Rule = {
     }
     return findings
   },
+}
+
+function fixFor(pkg: string, importer: string | null, used: string[]): string {
+  if (importer === pkg) {
+    return `Look for an entry of ${pkg} without its locales, or ask ${pkg} to add one: ${pkg} imports all of them itself.`
+  }
+  if (importer !== null) {
+    return `Look for an option of ${importer} that takes the locales from you, or ask ${importer} to add one: it imports all the locales of ${pkg}.`
+  }
+  return used.length > 0
+    ? `Import only the locales that the app uses: ${used.join(', ')}.`
+    : 'Import only the locales that the app uses.'
+}
+
+/**
+ * Who imports all the locales: the app (`null`), another package, or `pkg`
+ * itself. An import of a locale entry (`date-fns/locale`) asks for the
+ * locales. An import of another entry (`zod`) doesn't: the package adds them.
+ * The app comes first, because its import is the one that the user can change.
+ */
+function importerOf(
+  context: RuleContext,
+  pkg: string,
+  locales: Unit[],
+): string | null {
+  const codeOf = new Map(
+    locales.flatMap((unit) => unit.modules.map((m) => [m.id, unit.code])),
+  )
+  const importers = new Set<string | null>()
+  for (const entry of context.modulesOf(pkg)) {
+    const outside = context
+      .dependents(entry.id)
+      .filter((m) => m.package !== pkg)
+    // One locale can be the default of the package, as in date-fns.
+    if (
+      outside.length === 0 ||
+      localesFrom(context, entry, codeOf) < MIN_LOCALES
+    ) {
+      continue
+    }
+    if (isLocaleEntry(entry.path, pkg)) {
+      for (const module of outside) importers.add(module.package)
+    } else {
+      importers.add(pkg)
+    }
+  }
+  if (importers.size === 0 || importers.has(null)) return null
+  return [...importers].sort()[0] ?? null
+}
+
+/** How many locales the entry imports, through the modules of its package. */
+function localesFrom(
+  context: RuleContext,
+  entry: Module,
+  codeOf: Map<number, string>,
+): number {
+  const seen = new Set([entry.id])
+  // The set grows in the loop, and the loop also visits the new ids.
+  for (const id of seen) {
+    for (const dep of context.graph.modules.get(id)?.deps ?? []) {
+      if (context.graph.modules.get(dep)?.package === entry.package) {
+        seen.add(dep)
+      }
+    }
+  }
+  const codes = [...seen].map((id) => codeOf.get(id))
+  return new Set(codes.filter((code) => code !== undefined)).size
+}
+
+/** `date-fns/locale.js` or `date-fns/locale/index.js`, but not `zod/index.js`. */
+function isLocaleEntry(path: string, pkg: string): boolean {
+  const parts = path.replaceAll('\\', '/').split(`/node_modules/${pkg}/`)
+  return (parts.at(-1) as string)
+    .split('/')
+    .some((part) => LOCALE_FOLDERS.has(part.replace(/\.[^.]+$/, '')))
 }
 
 /**

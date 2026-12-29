@@ -75,6 +75,8 @@ interface AppOptions {
   /** The locale folder in the package. The default is `locale`. */
   folder?: string
   more?: ModuleSpec[]
+  /** What the layout imports. The default is the locale index and `more`. */
+  imports?: number[]
 }
 
 /**
@@ -124,7 +126,7 @@ function readApp(options: AppOptions): ExportGraph {
           {
             id: 3,
             path: '/app/_layout.tsx',
-            deps: [8, ...more.map((m) => m.id)],
+            deps: options.imports ?? [8, ...more.map((m) => m.id)],
             source: options.layout,
           },
           {
@@ -144,6 +146,8 @@ function readApp(options: AppOptions): ExportGraph {
 }
 
 const check = (graph: ExportGraph): Finding[] => runRules(graph, [localeData])
+
+const EN_US = 100 + CODES.indexOf('en-US')
 
 /** The ids of the modules of the locales other than `kept`. */
 const cutOf = (kept: string[], codes = CODES) =>
@@ -212,6 +216,82 @@ describe('locale-data', () => {
     expect(found?.fix).toBe('Import only the locales that the app uses.')
     expect(found?.data).toMatchObject({ usedLocales: [], keptLocales: ['ja'] })
     expect(found?.saving.gzip).toBe(removal(graph, cutOf(['ja'])).gzip)
+  })
+
+  /** The app imports `/index.js` of a package, which reaches the locale index (8). */
+  const readLibrary = (path: string, more: ModuleSpec[]) =>
+    readApp({
+      layout: `import { z } from 'schema'`,
+      pkg: 'schema',
+      imports: [30],
+      more: [{ id: 30, path, deps: [31] }, ...more],
+    })
+
+  it('names the library when it imports all its locales itself', () => {
+    const graph = readLibrary('/node_modules/schema/index.js', [
+      { id: 31, path: '/node_modules/schema/external.js', deps: [8] },
+    ])
+
+    expect(check(graph)[0]).toMatchObject({
+      subject: 'schema/locale',
+      fix: 'Look for an entry of schema without its locales, or ask schema to add one: schema imports all of them itself.',
+    })
+  })
+
+  it('names another library that imports all the locales', () => {
+    const graph = readLibrary('/node_modules/date-picker/index.js', [
+      { id: 31, path: '/node_modules/schema/locale.js', deps: [8] },
+    ])
+
+    expect(check(graph)[0]?.fix).toBe(
+      'Look for an option of date-picker that takes the locales from you, or ask date-picker to add one: it imports all the locales of schema.',
+    )
+  })
+
+  it('gives the fix for the app when the app and a library import them', () => {
+    const graph = readApp({
+      layout: `import { de } from 'date-fns/locale'`,
+      more: [{ id: 30, path: '/node_modules/date-picker/index.js', deps: [8] }],
+    })
+
+    expect(check(graph)[0]?.fix).toBe(
+      'Import only the locales that the app uses: de.',
+    )
+  })
+
+  it('knows a locale entry next to the folder, and one locale as the default', () => {
+    const graph = readApp({
+      layout: `import { format } from 'date-fns'\nimport { de } from 'date-fns/locale'`,
+      imports: [30, 31],
+      more: [
+        { id: 30, path: '/node_modules/date-fns/locale.js', deps: [8] },
+        { id: 31, path: '/node_modules/date-fns/index.js', deps: [EN_US] },
+      ],
+    })
+
+    expect(check(graph)[0]?.fix).toBe(
+      'Import only the locales that the app uses: de.',
+    )
+  })
+
+  it('counts the locales that an entry imports, not their files', () => {
+    const files = [40, 41, 42, 43, 44]
+    const graph = readApp({
+      layout: `import { format } from 'date-fns'`,
+      imports: [30, 31],
+      // The rule keeps the largest locale, so that must not be `en-US`.
+      large: 'ja',
+      more: [
+        { id: 30, path: '/node_modules/date-picker/index.js', deps: [8] },
+        { id: 31, path: '/node_modules/date-fns/index.js', deps: files },
+        ...files.map((id) => ({
+          id,
+          path: `${FOLDER}/en-US/_lib/part-${id}.js`,
+        })),
+      ],
+    })
+
+    expect(check(graph)[0]?.fix).toContain('an option of date-picker')
   })
 
   it('reads the locales one folder down', () => {
