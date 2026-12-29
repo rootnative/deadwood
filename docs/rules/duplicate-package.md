@@ -74,4 +74,4 @@ The finding has these fields in `data`:
 | Field | What it is |
 | --- | --- |
 | `sameCode` | `true` when each copy has the same code as the largest one |
-| `copies` | Each copy, the largest first: its `folder`, `version` (or `null`), `modules`, `bytes`, `gzip` and import `chain` |
+| `copies` | Each copy, the largest first: its `folder`, `version` (or `null`), `moduleCount`, `bytes`, `gzip` and import `chain` |

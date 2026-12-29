@@ -75,5 +75,5 @@ The finding has these fields in `data`:
 | --- | --- |
 | `folder` | The path of the locale folder |
 | `locales` | All the locales in the export, in order |
-| `used` | The locales that the app code names |
-| `kept` | The locales that stay in the saving: `used`, or the largest one |
+| `usedLocales` | The locales that the app code names |
+| `keptLocales` | The locales that stay in the saving: `usedLocales`, or the largest one |

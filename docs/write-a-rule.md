@@ -69,7 +69,7 @@ The `id` is in kebab case. The file, the tests and the page have the same name.
 
 | Field | What to put there |
 | --- | --- |
-| `subject` | The path of the module or the asset, or the name of the package |
+| `subject` | The path of the module or the asset, or the name of the package. The JSON output takes the first `/` of a path off |
 | `size` | The size of the subject now |
 | `message` | What is wrong, with no size in it: the report adds the size |
 | `chain` | The import that brings the subject in, from `context.chain()` |

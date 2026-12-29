@@ -99,8 +99,8 @@ export const localeData: Rule = {
         data: {
           folder: path,
           locales: all.map((unit) => unit.code),
-          used: usedCodes,
-          kept: kept.map((unit) => unit.code),
+          usedLocales: usedCodes,
+          keptLocales: kept.map((unit) => unit.code),
         },
       })
     }

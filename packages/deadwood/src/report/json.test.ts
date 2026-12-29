@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { version } from '../version'
 import { formatJson } from './json'
 import type { Report } from './report'
 
@@ -29,7 +30,12 @@ const REPORT: Report = {
       chain: ['app/index.tsx', '@scope/icons'],
       fix: 'Draw the 2 icons as SVG paths.',
       docs: 'https://rootnative.org/deadwood/rules/icon-font/',
-      data: { glyphs: 300, names: ['close', 'home'], fromPackages: {} },
+      data: {
+        glyphCount: 300,
+        usedGlyphs: ['/', 'home'],
+        glyphsByPackage: {},
+        fonts: ['/assets/fonts/Icons.6e43.ttf'],
+      },
     },
   ],
   items: [
@@ -39,7 +45,7 @@ const REPORT: Report = {
       bytes: 1000,
       gzip: 500,
       share: 0.4167,
-      modules: 1,
+      moduleCount: 1,
       chain: ['app/index.tsx', '@scope/icons'],
     },
     {
@@ -48,20 +54,38 @@ const REPORT: Report = {
       bytes: 900,
       gzip: 300,
       share: 0.25,
-      modules: 2,
+      moduleCount: 2,
       chain: [],
     },
   ],
-  problems: [],
+  readProblems: [],
 }
 
 describe('formatJson', () => {
-  it('gives all of the report, with the sizes in bytes', () => {
+  it('gives the version and all of the report, with the sizes in bytes', () => {
     const text = formatJson(REPORT)
 
-    expect(JSON.parse(text)).toEqual(REPORT)
-    expect(text.split('\n').slice(0, 6)).toEqual([
+    expect(JSON.parse(text)).toEqual({
+      version,
+      ...REPORT,
+      findings: [
+        {
+          ...REPORT.findings[0],
+          subject: 'assets/fonts/Icons.6e43.ttf',
+          data: {
+            ...REPORT.findings[0]?.data,
+            fonts: ['assets/fonts/Icons.6e43.ttf'],
+          },
+        },
+      ],
+      items: [
+        { ...REPORT.items[0], name: 'assets/fonts/Icons.6e43.ttf' },
+        REPORT.items[1],
+      ],
+    })
+    expect(text.split('\n').slice(0, 7)).toEqual([
       '{',
+      `  "version": "${version}",`,
       '  "platform": "web",',
       '  "total": {',
       '    "bytes": 3000,',
@@ -79,8 +103,11 @@ describe('formatJson', () => {
       formatJson({ ...REPORT, findings }, { top: 1 }),
     ) as Report
 
-    expect(report.items).toEqual([REPORT.items[0]])
+    expect(report.items.map((i) => i.kind)).toEqual(['asset'])
     expect(report.pages).toEqual(REPORT.pages)
-    expect(report.findings).toEqual(findings)
+    expect(report.findings.map((f) => f.subject)).toEqual([
+      'assets/fonts/Icons.6e43.ttf',
+      'assets/Other.ttf',
+    ])
   })
 })

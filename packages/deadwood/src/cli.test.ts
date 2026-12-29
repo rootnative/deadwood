@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import pkg from '../package.json'
 import { run } from './cli'
 import { readExport } from './export/read'
+import { formatJson } from './report/json'
 import { buildReport, type Report } from './report/report'
 import { rules } from './rules/index'
 import { writeExport } from './testing/write-export'
@@ -176,6 +177,9 @@ describe('run check', () => {
     ])
   })
 
+  const jsonReport = () =>
+    JSON.parse(formatJson(buildReport(readExport(dist)))) as Report
+
   it('gives the findings in the JSON, and only the budget changes the exit code', () => {
     writeIconApp()
     const result = run(['check', dist, '--json', '--top', '1'])
@@ -183,11 +187,11 @@ describe('run check', () => {
 
     expect(result.code).toBe(0)
     expect(report.rules).toEqual(rules.map((rule) => rule.id))
-    expect(report.findings).toEqual(buildReport(readExport(dist)).findings)
+    expect(report.findings).toEqual(jsonReport().findings)
     expect(report.findings[0]).toMatchObject({
       rule: 'icon-font',
-      subject: FONT,
-      data: { glyphs: 202, names: ['close', 'home'] },
+      subject: FONT.slice(1),
+      data: { glyphCount: 202, usedGlyphs: ['close', 'home'] },
     })
     expect(run(['check', dist, '--budget', '1mb']).code).toBe(0)
     expect(run(['check', dist, '--budget', '5kb']).code).toBe(1)
@@ -199,11 +203,11 @@ describe('run check', () => {
     const report = JSON.parse(result.stdout) as Report
 
     expect(result).toMatchObject({ code: 0, stderr: '' })
-    expect(report).toEqual(buildReport(readExport(dist)))
+    expect(report).toEqual(jsonReport())
     expect(report.items).toHaveLength(5)
     expect(report.items[0]).toMatchObject({
       kind: 'asset',
-      name: FONT,
+      name: FONT.slice(1),
       bytes: 6000,
       chain: ['app/index.tsx', '@scope/icons'],
     })
@@ -218,7 +222,7 @@ describe('run check', () => {
       run(['check', '--json', '--top', '2', dist]).stdout,
     ) as Report
 
-    expect(report.items.map((i) => i.name)).toEqual([FONT, 'react'])
+    expect(report.items.map((i) => i.name)).toEqual([FONT.slice(1), 'react'])
   })
 
   it('prints no JSON for a usage error', () => {

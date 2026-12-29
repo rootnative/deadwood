@@ -127,9 +127,9 @@ describe('icon-font', () => {
         fix: 'Draw the 2 icons as SVG paths.',
         docs: 'https://rootnative.org/deadwood/rules/icon-font/',
         data: {
-          glyphs: 205,
-          names: ['close', 'home'],
-          fromPackages: {},
+          glyphCount: 205,
+          usedGlyphs: ['close', 'home'],
+          glyphsByPackage: {},
           fonts: [FONT],
         },
       },
@@ -149,7 +149,7 @@ describe('icon-font', () => {
       ].join('\n'),
     })
 
-    expect(check(graph)[0]?.data.names).toEqual(['home'])
+    expect(check(graph)[0]?.data.usedGlyphs).toEqual(['home'])
   })
 
   it('counts each icon position of a line', () => {
@@ -157,7 +157,7 @@ describe('icon-font', () => {
       layout: `const tabs = [{ icon: 'home' }, { icon: 'close' }], more = <><Icon name="plus" /><Icon name="search" /></>`,
     })
 
-    expect(check(graph)[0]?.data.names).toEqual([
+    expect(check(graph)[0]?.data.usedGlyphs).toEqual([
       'close',
       'home',
       'plus',
@@ -179,7 +179,7 @@ describe('icon-font', () => {
       ].join('\n'),
     })
 
-    expect(check(graph)[0]?.data.names).toEqual([
+    expect(check(graph)[0]?.data.usedGlyphs).toEqual([
       'close',
       'home',
       'home-outline',
@@ -197,7 +197,10 @@ describe('icon-font', () => {
     `<Chip icon={mode === 'search' ? 'home' : 'close'} />`,
     `<Tab icon={() => <Label text="search" />} selectedIcon={open ? 'home' : 'close'} />`,
   ])('counts the names of %s', (layout) => {
-    expect(check(readApp({ layout }))[0]?.data.names).toEqual(['close', 'home'])
+    expect(check(readApp({ layout }))[0]?.data.usedGlyphs).toEqual([
+      'close',
+      'home',
+    ])
   })
 
   it.each([
@@ -209,7 +212,7 @@ describe('icon-font', () => {
   ])('does not count the names of %s', (table) => {
     const layout = `const first = { icon: 'home' }\n${table}`
 
-    expect(check(readApp({ layout }))[0]?.data.names).toEqual(['home'])
+    expect(check(readApp({ layout }))[0]?.data.usedGlyphs).toEqual(['home'])
   })
 
   it('counts a default name in a package that imports the icons', () => {
@@ -235,8 +238,8 @@ describe('icon-font', () => {
 
     expect(found?.message).toBe('the app draws 2 of 205 glyphs')
     expect(found?.data).toMatchObject({
-      names: ['close', 'home'],
-      fromPackages: { 'ui-kit': ['close'] },
+      usedGlyphs: ['close', 'home'],
+      glyphsByPackage: { 'ui-kit': ['close'] },
     })
   })
 
@@ -249,7 +252,7 @@ describe('icon-font', () => {
       ].join('\n'),
     })
 
-    expect(check(graph)[0]?.data.names).toEqual(['close', 'home', 'plus'])
+    expect(check(graph)[0]?.data.usedGlyphs).toEqual(['close', 'home', 'plus'])
   })
 
   it('counts the name of a component that comes from the icon package', () => {
@@ -265,7 +268,11 @@ describe('icon-font', () => {
       ].join('\n'),
     })
 
-    expect(check(graph)[0]?.data.names).toEqual(['account', 'close', 'home'])
+    expect(check(graph)[0]?.data.usedGlyphs).toEqual([
+      'account',
+      'close',
+      'home',
+    ])
   })
 
   it('gives one finding for a set with a font for each style', () => {
@@ -331,7 +338,7 @@ describe('icon-font', () => {
       // The import that brings the fonts, not the shorter one to the static entry.
       chain: ['app/_layout.tsx', 'app/screen.tsx', '@scope/awesome'],
       data: {
-        names: ['gear', 'github'],
+        usedGlyphs: ['gear', 'github'],
         fonts: ['/assets/Solid.aa.ttf', '/assets/Brand.aa.ttf'],
       },
     })
@@ -397,8 +404,8 @@ describe('icon-font', () => {
 
     expect(findings.map((f) => f.subject)).toEqual([MATERIAL, ION])
     expect(of(ION)?.fix).toBe('Draw the icon as an SVG path.')
-    expect(of(ION)?.data.names).toEqual(['home'])
-    expect(of(MATERIAL)?.data.names).toEqual(['search'])
+    expect(of(ION)?.data.usedGlyphs).toEqual(['home'])
+    expect(of(MATERIAL)?.data.usedGlyphs).toEqual(['search'])
     // The shared module stays for the other set.
     expect(of(ION)?.saving.gzip).toBe(removal(graph, [3]).gzip - 182)
     expect(removal(graph, [3]).assets.map((a) => a.path)).toEqual([ION])

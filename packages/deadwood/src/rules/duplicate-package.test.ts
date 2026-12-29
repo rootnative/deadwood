@@ -76,14 +76,14 @@ describe('duplicate-package', () => {
             {
               folder: 'node_modules/b',
               version: null,
-              modules: 2,
+              moduleCount: 2,
               ...sizeOf(graph, [4, 5]),
               chain: ['app/_layout.tsx', 'b'],
             },
             {
               folder: 'node_modules/a/node_modules/b',
               version: null,
-              modules: 1,
+              moduleCount: 1,
               ...sizeOf(graph, [7]),
               chain: ['app/_layout.tsx', 'a', 'b'],
             },

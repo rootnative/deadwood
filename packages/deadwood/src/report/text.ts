@@ -56,9 +56,9 @@ export function formatText(report: Report, options: TextOptions = {}): string {
     })
   }
 
-  if (report.problems.length > 0) {
+  if (report.readProblems.length > 0) {
     lines.push('', 'deadwood could not read all of the export:')
-    for (const problem of report.problems) lines.push(`  ${problem}`)
+    for (const problem of report.readProblems) lines.push(`  ${problem}`)
   }
   if (report.budget) lines.push('', verdict(report.budget))
   return `${lines.join('\n')}\n`
@@ -97,7 +97,7 @@ function verdict(budget: Budget): string {
 function describe(item: Item): string {
   if (item.kind === 'asset') return fileName(item.name)
   const name = item.kind === 'app' ? 'your code' : item.name
-  return `${name} (${grouped(item.modules)} ${plural(item.modules, 'module')})`
+  return `${name} (${grouped(item.moduleCount)} ${plural(item.moduleCount, 'module')})`
 }
 
 /** The file of an asset, with no folder and no content hash: `Icons.ttf`. */

@@ -81,7 +81,7 @@ export const duplicatePackage: Rule = {
           copies: copies.map((copy, i) => ({
             folder: copy.folder,
             version: copy.version,
-            modules: copy.modules.length,
+            moduleCount: copy.modules.length,
             bytes: copy.bytes,
             gzip: copy.gzip,
             chain: chains[i],

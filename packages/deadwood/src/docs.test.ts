@@ -11,9 +11,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { run } from './cli'
 import { readExport } from './export/read'
+import type { Report } from './report/report'
 import { rules } from './rules/index'
 import { createContext } from './rules/rule'
-import { writeExport } from './testing/write-export'
+import { png } from './testing/images'
+import { type ModuleSpec, noise, writeExport } from './testing/write-export'
 
 const DOCS = join(import.meta.dirname, '../../../docs')
 const LISTS = {
@@ -166,6 +168,138 @@ describe('docs/json-output.md', () => {
         `the fields below "${heading}"`,
       ).toEqual(Object.keys(object).sort())
     }
+  })
+})
+
+describe('docs/rules', () => {
+  const range = (count: number, from: number) =>
+    Array.from({ length: count }, (_, i) => from + i)
+  const jsonModule = (id: number, path: string, value: object): ModuleSpec => {
+    const text = JSON.stringify(value)
+    return { id, path, body: `m.exports=${text}`, source: text }
+  }
+
+  /** One app with a finding of each rule. */
+  function writeAppWithEachFinding() {
+    const kit = range(30, 100)
+    const locales = ['ar', 'de', 'es', 'fr', 'ja', 'ko']
+    const logo = { bytes: 4000, seed: 1 }
+    const modules: ModuleSpec[] = [
+      {
+        id: 10,
+        path: '/a/logo.png',
+        asset: { path: '/assets/a/logo.png', ...logo },
+      },
+      {
+        id: 11,
+        path: '/b/logo.png',
+        asset: { path: '/assets/b/logo.png', ...logo },
+      },
+      {
+        id: 12,
+        path: '/photo.png',
+        asset: {
+          path: '/assets/photo.png',
+          bytes: 200_000,
+          header: png(4000, 3000),
+        },
+      },
+      jsonModule(13, '/countries.json', { text: noise(60_000, 13) }),
+      { id: 20, path: '/node_modules/icons/index.js', deps: [21, 22] },
+      jsonModule(
+        21,
+        '/node_modules/icons/glyphs.json',
+        Object.fromEntries([
+          ['home', 0xf0000],
+          ...range(200, 1).map((i) => [`glyph-${i}`, 0xf0000 + i]),
+        ]),
+      ),
+      {
+        id: 22,
+        path: '/node_modules/icons/Icons.ttf',
+        asset: { path: '/assets/node_modules/icons/Icons.ttf', bytes: 60_000 },
+      },
+      { id: 30, path: '/node_modules/twin/index.js', padding: 4000 },
+      { id: 31, path: '/node_modules/lib/index.js', deps: [32] },
+      {
+        id: 32,
+        path: '/node_modules/lib/node_modules/twin/index.js',
+        padding: 3000,
+      },
+      {
+        id: 40,
+        path: '/node_modules/ui-kit/index.js',
+        deps: kit,
+        source: kit
+          .map((id) => `export { C${id} } from './c${id}.js';`)
+          .join('\n'),
+      },
+      ...kit.map((id) => ({
+        id,
+        path: `/node_modules/ui-kit/c${id}.js`,
+        padding: 800,
+      })),
+      {
+        id: 50,
+        path: '/node_modules/dates/locale/index.js',
+        deps: locales.map((_, i) => 200 + i),
+      },
+      ...locales.map((code, i) => ({
+        id: 200 + i,
+        path: `/node_modules/dates/locale/${code}.js`,
+        padding: 4000,
+      })),
+      { id: 60, path: '/node_modules/promise/index.js', padding: 4000 },
+    ]
+    writeExport(dist, {
+      bundles: [
+        {
+          name: 'entry',
+          modules: [
+            {
+              id: 1,
+              path: '/index.tsx',
+              deps: [10, 11, 12, 13, 20, 30, 31, 40, 50, 60],
+              source: `import { C100 } from 'ui-kit'\n<Icon name="home" />\nsetLocale('de')`,
+            },
+            ...modules,
+          ],
+          roots: [1],
+        },
+      ],
+    })
+  }
+
+  it('has each field of `data` on the page of its rule, and no other', () => {
+    writeAppWithEachFinding()
+    const report = JSON.parse(run(['check', dist, '--json']).stdout) as Report
+    const pages = readdirSync(join(DOCS, 'rules')).filter((page) =>
+      readFileSync(join(DOCS, 'rules', page), 'utf8').includes(
+        '\n## JSON output',
+      ),
+    )
+
+    // A new rule with fields in `data` needs a finding in the app above.
+    expect(report.findings.map((f) => `${f.rule}.md`).sort()).toEqual(
+      pages.sort(),
+    )
+    for (const { rule, data } of report.findings) {
+      const page = `rules/${rule}.md`
+      expect(firstCells(page, 'JSON output').sort(), page).toEqual(
+        Object.keys(data).sort(),
+      )
+      const copies = (data.copies ?? []) as object[]
+      const text = readFileSync(join(DOCS, page), 'utf8')
+      for (const field of Object.keys(copies[0] ?? {})) {
+        expect(text, `${page}: a field of copies`).toContain(`\`${field}\``)
+      }
+    }
+  })
+
+  it('gives no path with a `/` in front in the JSON', () => {
+    writeAppWithEachFinding()
+
+    expect(run(['check', dist, '--json']).stdout).not.toMatch(/"\/./)
   })
 })
 

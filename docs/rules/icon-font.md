@@ -35,7 +35,7 @@ doesn't have it yet, it adds its own weight, so the real saving is smaller.
 deadwood doesn't count that weight.
 
 Sometimes a library draws an icon of its own, such as a `close` icon on a
-search field. The JSON output gives these names in `fromPackages`. Look for
+search field. The JSON output gives these names in `glyphsByPackage`. Look for
 an option of the library that takes your own icon.
 
 A font with only the glyphs that you use is a second fix. It keeps the
@@ -93,7 +93,7 @@ The finding has these fields in `data`:
 
 | Field | What it is |
 | --- | --- |
-| `glyphs` | The number of glyphs in the glyph map |
-| `names` | The glyph names that deadwood found, in order |
+| `glyphCount` | The number of glyphs in the glyph map |
+| `usedGlyphs` | The glyph names that deadwood found, in order |
 | `fonts` | The fonts of the set, with the largest first |
-| `fromPackages` | For each package, the names that only that package uses |
+| `glyphsByPackage` | For each package, the names that only that package uses |

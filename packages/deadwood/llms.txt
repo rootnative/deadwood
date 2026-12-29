@@ -41,10 +41,12 @@ Exit codes: 0 for success, also with findings. 1 when the export is over the bud
 
 ## The JSON
 
-- `findings`: the problems, the largest saving first. Each one has `rule`, `subject`, `size`, `saving`, `message`, `chain` (the import chain from the first file of the app), `fix`, `docs` and `data`.
+- `findings`: what the app ships but doesn't need, the largest saving first. Each one has `rule`, `subject`, `size`, `saving`, `message`, `chain` (the import chain from the first file of the app), `fix`, `docs` and `data`.
 - `total`, `bundles`, `assets` and `pages`: the size of the export, with `bytes` and `gzip`.
 - `items`: each package, each asset and the code of the app, the heaviest first.
-- `problems`: what deadwood couldn't read. When it isn't empty, the report can miss something.
+- `readProblems`: what deadwood couldn't read, not what is wrong with the app. When it isn't empty, the report can miss something.
+- `version`: the version of deadwood that made the report.
+- A path has no `/` in front: `app/index.tsx` starts at the root of the project.
 
 ## Rules
 

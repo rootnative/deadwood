@@ -62,13 +62,16 @@ export const iconFont: Rule = {
     const findings: RuleFinding[] = []
     for (const set of sets) {
       const inApp = namesIn(context.modulesOf(null), set, sets)
-      const fromPackages: Record<string, string[]> = {}
+      const glyphsByPackage: Record<string, string[]> = {}
       for (const pkg of packagesThatImport(context, set)) {
         const names = namesIn(context.modulesOf(pkg), set, sets)
         const only = [...names].filter((name) => !inApp.has(name))
-        if (only.length > 0) fromPackages[pkg] = only.sort()
+        if (only.length > 0) glyphsByPackage[pkg] = only.sort()
       }
-      const names = new Set([...inApp, ...Object.values(fromPackages).flat()])
+      const names = new Set([
+        ...inApp,
+        ...Object.values(glyphsByPackage).flat(),
+      ])
       if (names.size === 0) continue
 
       // The cut is the set, not its package: a package can have many sets.
@@ -98,9 +101,9 @@ export const iconFont: Rule = {
         saving,
         removes: gone,
         data: {
-          glyphs: set.glyphs.size,
-          names: [...names].sort(),
-          fromPackages,
+          glyphCount: set.glyphs.size,
+          usedGlyphs: [...names].sort(),
+          glyphsByPackage,
           fonts: set.fonts.map((font) => font.path),
         },
       })

@@ -176,8 +176,8 @@ describe('locale-data', () => {
         data: {
           folder: FOLDER,
           locales: [...CODES].sort(),
-          used: ['de', 'en-GB'],
-          kept: ['de', 'en-GB'],
+          usedLocales: ['de', 'en-GB'],
+          keptLocales: ['de', 'en-GB'],
         },
       },
     ])
@@ -196,7 +196,7 @@ describe('locale-data', () => {
       pkg: 'dayjs',
     })
 
-    expect(check(graph)[0]?.data.used).toEqual(['fr', 'pt-BR'])
+    expect(check(graph)[0]?.data.usedLocales).toEqual(['fr', 'pt-BR'])
   })
 
   it('keeps the largest locale when the app code names none', () => {
@@ -210,7 +210,7 @@ describe('locale-data', () => {
       'the export has 40 locales, and the app code names none',
     )
     expect(found?.fix).toBe('Import only the locales that the app uses.')
-    expect(found?.data).toMatchObject({ used: [], kept: ['ja'] })
+    expect(found?.data).toMatchObject({ usedLocales: [], keptLocales: ['ja'] })
     expect(found?.saving.gzip).toBe(removal(graph, cutOf(['ja'])).gzip)
   })
 
@@ -223,7 +223,7 @@ describe('locale-data', () => {
       folder: 'locale-data/jsonp',
     })
 
-    expect(check(graph)[0]?.data.used).toEqual(['de'])
+    expect(check(graph)[0]?.data.usedLocales).toEqual(['de'])
   })
 
   it('counts a locale that another package names as unused', () => {
@@ -238,7 +238,7 @@ describe('locale-data', () => {
       ],
     })
 
-    expect(check(graph)[0]?.data.used).toEqual(['de'])
+    expect(check(graph)[0]?.data.usedLocales).toEqual(['de'])
   })
 
   it('finds nothing for fewer than 5 locales', () => {

@@ -15,6 +15,7 @@ deadwood is in alpha, so a field can change between versions.
 
 | Field | What it is |
 | --- | --- |
+| `version` | The version of deadwood that made the report |
 | `platform` | `web`, `ios` or `android` |
 | `total` | The [size](#a-size) of the bundles and of the assets that the code uses |
 | `bundles` | The size of the bundles, with their `count` |
@@ -23,8 +24,11 @@ deadwood is in alpha, so a field can change between versions.
 | `rules` | The ids of the rules that ran |
 | `findings` | Each [finding](#a-finding), the largest saving first |
 | `items` | Each [item](#an-item): the packages, the assets and your code, the heaviest first |
-| `problems` | What deadwood couldn't read, one string for each problem. Empty when it read everything |
+| `readProblems` | What deadwood couldn't read, one string for each problem. The report can then miss a finding. Empty when it read everything |
 | `budget` | The [result of the budget](#the-budget). Only with `--budget` |
+
+A path starts at the root of your project or of the export, with no `/` in
+front: `app/index.tsx`, `node_modules/react/index.js` or `index.html`.
 
 ## A size
 
@@ -51,7 +55,7 @@ All the sizes are in bytes.
 ```json
 {
   "rule": "large-asset",
-  "subject": "/assets/generated/photo.ba0bae834db6f25a97414b745b6dce19.png",
+  "subject": "assets/generated/photo.ba0bae834db6f25a97414b745b6dce19.png",
   "size": {
     "bytes": 270448,
     "gzip": 270551
@@ -79,7 +83,7 @@ All the sizes are in bytes.
 | Field | What it is |
 | --- | --- |
 | `rule` | The id of the rule |
-| `subject` | The path of an asset or a module, or the name of a package |
+| `subject` | The path of an asset or a module, or the name of a package. Each rule always gives the same kind |
 | `size` | The [size](#a-size) of the subject now |
 | `saving` | The size that the app loses with the fix |
 | `message` | What is wrong |
@@ -97,7 +101,7 @@ All the sizes are in bytes.
 | `bytes` | The size before compression |
 | `gzip` | The size after gzip |
 | `share` | The part of the total after gzip, from 0 to 1 |
-| `modules` | The number of modules of the package or of your code. For an asset, the number of modules that use it |
+| `moduleCount` | The number of modules of the package or of your code. For an asset, the number of modules that use it |
 | `chain` | The import chain, from the first file of your app. Empty for your code |
 
 ## The budget

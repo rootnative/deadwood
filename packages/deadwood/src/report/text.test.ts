@@ -24,10 +24,17 @@ function item(
   kind: Item['kind'],
   name: string,
   gzipKb: number,
-  modules: number,
+  moduleCount: number,
   chain: string[] = [],
 ): Item {
-  return { kind, name, ...size(gzipKb), share: gzipKb / 1272, modules, chain }
+  return {
+    kind,
+    name,
+    ...size(gzipKb),
+    share: gzipKb / 1272,
+    moduleCount,
+    chain,
+  }
 }
 
 const REPORT: Report = {
@@ -57,7 +64,7 @@ const REPORT: Report = {
   ],
   rules: ['icon-font'],
   findings: [],
-  problems: [],
+  readProblems: [],
 }
 
 const ICON_FONT: Finding = {
@@ -215,7 +222,9 @@ describe('formatText', () => {
   it('prints the problems of the reader at the end', () => {
     const text = formatText({
       ...REPORT,
-      problems: ['Module 1 (/app/a.ts) needs module 9, which no bundle has.'],
+      readProblems: [
+        'Module 1 (/app/a.ts) needs module 9, which no bundle has.',
+      ],
     })
 
     expect(text.split('\n').slice(-4)).toEqual([
@@ -238,7 +247,7 @@ describe('formatText with a budget', () => {
       over: true,
     }
 
-    expect(last({ ...REPORT, problems: ['A problem.'], budget })).toEqual([
+    expect(last({ ...REPORT, readProblems: ['A problem.'], budget })).toEqual([
       '',
       'Over the budget by 383 KB: index.html is 1,283 KB, and the budget is 900 KB.',
       '',

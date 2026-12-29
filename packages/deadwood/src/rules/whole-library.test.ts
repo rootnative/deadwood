@@ -133,10 +133,10 @@ describe('whole-library', () => {
         fix: 'Import the 2 names from their own files, if the package has an entry for each, or turn on tree shaking in Expo.',
         docs: 'https://rootnative.org/deadwood/rules/whole-library/',
         data: {
-          names: ['C3', 'C7'],
-          exports: 30,
+          usedExports: ['C3', 'C7'],
+          exportCount: 30,
           entry: ENTRY,
-          keep: [fileOf(3), fileOf(7)],
+          keptFiles: [fileOf(3), fileOf(7)],
         },
       },
     ])
@@ -153,7 +153,7 @@ describe('whole-library', () => {
       const [found] = check(graph)
 
       expect(found?.message).toBe('the app imports 2 of its 30 exports')
-      expect(found?.data.keep).toEqual([fileOf(3), fileOf(7)])
+      expect(found?.data.keptFiles).toEqual([fileOf(3), fileOf(7)])
     },
   )
 
@@ -173,14 +173,14 @@ describe('whole-library', () => {
       ],
     })
 
-    expect(check(graph)[0]?.data.names).toEqual(['C3', 'C9'])
+    expect(check(graph)[0]?.data.usedExports).toEqual(['C3', 'C9'])
   })
 
   it('finds a barrel with another name than index', () => {
     const entry = '/node_modules/ui-kit/dist/Kit.js'
     const graph = readApp({ layout: `import { C3 } from 'ui-kit'`, entry })
 
-    expect(check(graph)[0]?.data).toMatchObject({ names: ['C3'], entry })
+    expect(check(graph)[0]?.data).toMatchObject({ usedExports: ['C3'], entry })
   })
 
   it('finds nothing when another package imports the barrel too', () => {

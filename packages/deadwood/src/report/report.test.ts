@@ -89,7 +89,7 @@ describe('buildReport', () => {
       bytes: r.bundles.bytes + r.assets.bytes,
       gzip: r.bundles.gzip + r.assets.gzip,
     })
-    expect(r.problems).toEqual([])
+    expect(r.readProblems).toEqual([])
   })
 
   it('gives one item for each package, for each asset and for the app', () => {
@@ -106,9 +106,9 @@ describe('buildReport', () => {
     ])
     const item = (name: string) => r.items.find((i) => i.name === name)
     // The app has its route list too, and the module of its logo.
-    expect(item('app')?.modules).toBe(4)
-    expect(item('ui-kit')?.modules).toBe(2)
-    expect(item(FONT)).toMatchObject({ bytes: 6000, modules: 1 })
+    expect(item('app')?.moduleCount).toBe(4)
+    expect(item('ui-kit')?.moduleCount).toBe(2)
+    expect(item(FONT)).toMatchObject({ bytes: 6000, moduleCount: 1 })
   })
 
   it('gives the heaviest item first, with its part of the export', () => {
@@ -249,10 +249,10 @@ describe('buildReport', () => {
     })
     const r = buildReport(readExport(dist))
 
-    expect(r.problems).toEqual([
+    expect(r.readProblems).toEqual([
       'Module 1 (/app/a.ts) needs module 9, which no bundle has.',
     ])
     // No root runs the module, so it has no chain.
-    expect(r.items).toMatchObject([{ kind: 'app', modules: 1, chain: [] }])
+    expect(r.items).toMatchObject([{ kind: 'app', moduleCount: 1, chain: [] }])
   })
 })

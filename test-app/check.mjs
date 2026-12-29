@@ -8,13 +8,13 @@ import { join } from 'node:path'
 import { makeAssets } from './make-assets.mjs'
 
 // `_node_modules` is the folder above the app: this app is in a workspace.
-const FONTS = '/assets/_node_modules'
+const FONTS = 'assets/_node_modules'
 const EXPECTED = [
   `icon-font ${FONTS}/@react-native-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf`,
   `icon-font ${FONTS}/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf`,
-  'duplicate-asset /assets/generated/a/logo.png',
-  'large-asset /assets/generated/photo.png',
-  'large-json /test-app/generated/table.json',
+  'duplicate-asset assets/generated/a/logo.png',
+  'large-asset assets/generated/photo.png',
+  'large-json test-app/generated/table.json',
 ]
 
 const here = import.meta.dirname
@@ -56,7 +56,7 @@ for (const platform of ['web', 'ios', 'android']) {
   const lines = [
     ...EXPECTED.filter((f) => !found.includes(f)).map((f) => `missing: ${f}`),
     ...found.filter((f) => !EXPECTED.includes(f)).map((f) => `extra: ${f}`),
-    ...report.problems.map((p) => `problem: ${p}`),
+    ...report.readProblems.map((p) => `problem: ${p}`),
   ]
   if (found.length !== new Set(found).size)
     lines.push('a finding is there twice')

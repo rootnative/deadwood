@@ -29,8 +29,8 @@ export interface Report {
   findings: Finding[]
   /** Each package, each asset and the code of the app, the heaviest first. */
   items: Item[]
-  /** Things that the reader can't explain. */
-  problems: string[]
+  /** What the reader couldn't read. The findings are in `findings`. */
+  readProblems: string[]
   /** Only with a budget. */
   budget?: Budget
 }
@@ -72,7 +72,7 @@ export interface Item extends Size {
   /** The part of the gzip size of the export, from 0 to 1. */
   share: number
   /** The modules of the package or of the app, or the modules that use the asset. */
-  modules: number
+  moduleCount: number
   /**
    * The import that brings the item into the export, from the first file of
    * the app. Empty for the code of the app.
@@ -105,7 +105,7 @@ export function buildReport(
       kind: name === null ? 'app' : 'package',
       name: name ?? 'app',
       ...sum(modules),
-      modules: modules.length,
+      moduleCount: modules.length,
       chain:
         name === null
           ? []
@@ -121,7 +121,7 @@ export function buildReport(
       name: asset.path,
       bytes: asset.bytes,
       gzip: asset.gzip,
-      modules: asset.modules.length,
+      moduleCount: asset.modules.length,
       chain: chainOf(graph, asset.modules),
     })
   }
@@ -146,7 +146,7 @@ export function buildReport(
     items: items
       .map((item) => ({ ...item, share: shareOf(item.gzip, total.gzip) }))
       .sort((a, b) => b.gzip - a.gzip || (rank(a) < rank(b) ? -1 : 1)),
-    problems: graph.problems,
+    readProblems: graph.problems,
     ...(options.budget !== undefined && {
       budget: measure(options.budget, pages, total),
     }),

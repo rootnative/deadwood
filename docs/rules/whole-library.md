@@ -81,7 +81,7 @@ The finding has these fields in `data`:
 
 | Field | What it is |
 | --- | --- |
-| `names` | The names that the app imports, in order |
-| `exports` | The number of names that the entry file re-exports |
+| `usedExports` | The names that the app imports, in order |
+| `exportCount` | The number of names that the entry file re-exports |
 | `entry` | The path of the entry file |
-| `keep` | The files of the names that the app imports: they stay |
+| `keptFiles` | The files of the names that the app imports: they stay |

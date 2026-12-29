@@ -70,10 +70,10 @@ export const wholeLibrary: Rule = {
         saving: { bytes: gone.bytes, gzip: gone.gzip },
         removes: gone,
         data: {
-          names: [...names].sort(),
-          exports: exports.size,
+          usedExports: [...names].sort(),
+          exportCount: exports.size,
           entry: barrel.path,
-          keep: [...keep].map((m) => m.path).sort(),
+          keptFiles: [...keep].map((m) => m.path).sort(),
         },
       })
     }

@@ -84,5 +84,5 @@ The finding has these fields in `data`:
 | Field | What it is |
 | --- | --- |
 | `feature` | The feature that the polyfill adds |
-| `source` | The page that says where the feature is built in |
+| `reference` | The link to the page that says where the feature is built in |
 | `importers` | The packages that import the polyfill, in order. `app` is your code |

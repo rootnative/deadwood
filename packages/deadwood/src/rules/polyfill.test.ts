@@ -98,7 +98,7 @@ describe('polyfill', () => {
         docs: 'https://rootnative.org/deadwood/rules/polyfill/',
         data: {
           feature: 'fetch',
-          source:
+          reference:
             'https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch',
           importers: ['app'],
         },
@@ -154,11 +154,11 @@ describe('polyfill', () => {
 
 describe('POLYFILLS', () => {
   it.each(POLYFILLS.map((row) => [row.feature, row]))(
-    'gives %s its packages, a source and a platform',
+    'gives %s its packages, a reference and a platform',
     (_, row) => {
       expect(row.packages.length).toBeGreaterThan(0)
       expect(row.feature).not.toBe('')
-      expect(row.source).toMatch(/^https:\/\/\S+$/)
+      expect(row.reference).toMatch(/^https:\/\/\S+$/)
       expect(row.web || row.native).toBe(true)
     },
   )
