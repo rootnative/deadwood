@@ -1,10 +1,11 @@
-import type { Module } from '../export/types'
+import { chainToAny, describeChain, reachable } from '../export/graph'
+import type { ExportGraph, Module } from '../export/types'
 import type { Rule, RuleContext } from './rule'
 
 /** A smaller saving isn't worth the change. */
 const MIN_SAVING = 1024
 
-const TEST_NAME = /\.(?:test|spec|stories)\.[^/]+$/
+const TEST_NAME = /\.(?:test|spec|stories)\.(?:[^/]+\.)?(?:[jt]sx?|[cm][jt]s)$/
 const TEST_FOLDER = /(?:^|\/)__(?:tests|mocks)__\//
 
 export const testCode: Rule = {
@@ -12,7 +13,6 @@ export const testCode: Rule = {
   title: 'A test file that the app ships',
   docs: 'https://rootnative.org/deadwood/rules/test-code/',
   check(context) {
-    if (context.graph.platform !== 'web') return []
     const files = context.modulesOf(null).filter((file) => {
       const path = file.path.replaceAll('\\', '/')
       return (
@@ -26,13 +26,44 @@ export const testCode: Rule = {
     const gone = context.removal(files.map((file) => file.id))
     if (gone.gzip < MIN_SAVING) return []
 
-    const removed = new Set(gone.modules.map((m) => m.id))
-    const shipped = files.filter((file) => removed.has(file.id))
-    const example = appImport(context, shipped, removed)
-    const file = example?.file ?? shipped[0]
+    // A test can give a shorter path to a file that the app also imports.
+    const modules = new Map(context.graph.modules)
+    for (const module of gone.modules) modules.delete(module.id)
+    const app = { ...context.graph, modules }
+    const shipped = files.filter((file) => !modules.has(file.id))
+    const { imports, routes } = findImports(context, shipped, app)
+    const example = imports[0]
+    const route = routes[0]
+
+    // Without an editable import, stop at the first test the router loads.
+    // Add back only the targets so the chain can't go through another test.
+    const targets = example ? [example.importer] : route ? routes : shipped
+    if (!example) {
+      for (const target of targets) modules.set(target.id, target)
+    }
+    const path = chainToAny(
+      app,
+      targets.map((m) => m.id),
+    )
+    if (!path) return []
+    const file = example?.file ?? targets.find((m) => m.id === path.at(-1))
     if (!file) return []
-    const from = example?.chain.at(-1)
-    const path = file.path.replace(/^\//, '')
+    const chain = describeChain(app, path)
+
+    const steps: string[] = []
+    if (example) {
+      const rest =
+        imports.length > 1 ? ' and all other test imports in the app' : ''
+      steps.push(
+        `Remove the import of ${file.path.replace(/^\//, '')} from ${chain.at(-1)}${rest}.`,
+      )
+    }
+    if (routes.length > 1) {
+      steps.push('Move the test files out of the app folder.')
+    } else if (route) {
+      const name = example ? route.path.replace(/^\//, '') : 'it'
+      steps.push(`Move ${name} out of the app folder.`)
+    }
 
     return [
       {
@@ -43,14 +74,10 @@ export const testCode: Rule = {
         },
         message:
           shipped.length === 1
-            ? 'a test file in the web build'
-            : `one of ${shipped.length} test files in the web build`,
-        chain: example?.chain ?? context.chain([file.id]),
-        fix: !from
-          ? 'Keep test files out of the web build.'
-          : shipped.length === 1
-            ? `Remove the import of ${path} from ${from}.`
-            : `Remove the import of ${path} from ${from} and all other test imports in the web build.`,
+            ? 'a test file in the app'
+            : `one of ${shipped.length} test files in the app`,
+        chain,
+        fix: steps.join(' ') || 'Keep test files out of the app.',
         saving: { bytes: gone.bytes, gzip: gone.gzip },
         removes: gone,
         data: { files: shipped.map((m) => m.path).sort() },
@@ -59,23 +86,17 @@ export const testCode: Rule = {
   },
 }
 
-/** Show an import the user can edit. Metro makes the list of routes (?ctx=). */
-function appImport(
-  context: RuleContext,
-  files: Module[],
-  removed: Set<number>,
-) {
+/** Metro builds the list of routes (?ctx=). Only app imports can be edited. */
+function findImports(context: RuleContext, files: Module[], app: ExportGraph) {
+  const live = reachable(app)
+  const imports = []
+  const routes = new Set<Module>()
   for (const file of files) {
     for (const importer of context.dependents(file.id)) {
-      if (
-        importer.package !== null ||
-        removed.has(importer.id) ||
-        importer.path.includes('?ctx=')
-      ) {
-        continue
-      }
-      const chain = context.chain([importer.id])
-      if (chain.length > 0) return { file, chain }
+      if (!live.has(importer.id)) continue
+      if (importer.path.includes('?ctx=')) routes.add(file)
+      else if (importer.package === null) imports.push({ file, importer })
     }
   }
+  return { imports, routes: [...routes] }
 }

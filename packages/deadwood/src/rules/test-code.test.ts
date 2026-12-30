@@ -37,13 +37,22 @@ function withFile(path: string, padding = 4000, platform = 'web') {
 
 describe('test-code', () => {
   it.each([
+    '/src/Button.test.js',
+    '/src/Button.stories.jsx',
+    '/src/Button.spec.ts',
     '/src/Button.test.tsx',
     '/src/Button.spec.web.tsx',
     '/src/Button.stories.tsx',
+    '/src/Button.test.mjs',
+    '/src/Button.spec.cjs',
+    '/src/Button.test.mts',
+    '/src/Button.spec.cts',
     '/__tests__/buttons/render.ts',
+    '/__tests__/fixtures/data.json',
     '/src/__mocks__/storage.js',
+    '/src/__mocks__/logo.png',
     'src\\__tests__\\buttons.ts',
-  ])('finds %s in the web build', (path) => {
+  ])('finds %s in the app', (path) => {
     const graph = withFile(path)
     const { bytes, gzip } = removal(graph, [2])
 
@@ -52,13 +61,14 @@ describe('test-code', () => {
       {
         rule: 'test-code',
         subject: path,
+        message: 'a test file in the app',
         chain: ['App.tsx'],
         saving: { bytes, gzip },
       },
     ])
   })
 
-  it('points to the app file that imports a story, even with a shorter route to a test', () => {
+  it('gives both steps when the app imports a story and the router loads a test', () => {
     const graph = app([
       { id: 1, path: '/app?ctx=1', deps: [2, 3] },
       { id: 2, path: '/app/Home.test.tsx', deps: [5] },
@@ -70,10 +80,52 @@ describe('test-code', () => {
     expect(runRules(graph, [testCode])).toMatchObject([
       {
         subject: '/src/Button.stories.tsx',
+        message: 'one of 2 test files in the app',
         chain: ['app/Home.tsx', 'src/gallery.ts'],
-        fix: expect.stringContaining(
-          'Remove the import of src/Button.stories.tsx from src/gallery.ts',
-        ),
+        fix: 'Remove the import of src/Button.stories.tsx from src/gallery.ts. Move app/Home.test.tsx out of the app folder.',
+        data: { files: ['/app/Home.test.tsx', '/src/Button.stories.tsx'] },
+      },
+    ])
+  })
+
+  it('follows the screen to a shared importer even when the test comes first', () => {
+    const graph = app([
+      { id: 1, path: '/app?ctx=1', deps: [2, 3] },
+      { id: 2, path: '/app/Home.test.tsx', deps: [4] },
+      { id: 3, path: '/app/Home.tsx', deps: [4] },
+      { id: 4, path: '/src/shared.ts', deps: [5] },
+      { id: 5, path: '/src/Button.stories.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        subject: '/src/Button.stories.tsx',
+        chain: ['app/Home.tsx', 'src/shared.ts'],
+      },
+    ])
+    expect(createContext(graph).chain([4])).toEqual([
+      'app/Home.test.tsx',
+      'src/shared.ts',
+    ])
+  })
+
+  it('shows the size of the story and counts its library only in the saving', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2] },
+      { id: 2, path: '/src/gallery.ts', deps: [3] },
+      { id: 3, path: '/src/Button.stories.tsx', deps: [4] },
+      { id: 4, path: '/node_modules/kit/index.js', padding: 8000 },
+    ])
+    const story = graph.modules.get(3)
+    const gone = removal(graph, [3])
+
+    expect(gone.gzip).toBeGreaterThan(1024)
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        size: { bytes: story?.bytes, gzip: story?.gzip },
+        saving: { bytes: gone.bytes, gzip: gone.gzip },
+        chain: ['App.tsx', 'src/gallery.ts'],
+        fix: 'Remove the import of src/Button.stories.tsx from src/gallery.ts.',
       },
     ])
   })
@@ -94,6 +146,7 @@ describe('test-code', () => {
     expect(gone.gzip).toBeGreaterThan(1024)
     expect(testCode.check(createContext(graph))).toMatchObject([
       {
+        fix: 'Remove the import of z.test.ts from App.tsx and all other test imports in the app.',
         saving: { bytes: gone.bytes, gzip: gone.gzip },
         removes: gone,
         data: { files: ['/a.spec.ts', '/z.test.ts'] },
@@ -101,17 +154,34 @@ describe('test-code', () => {
     ])
   })
 
-  it('gives no import to remove when the router picks up a test', () => {
+  it('points to the test itself when the router picks it up as a screen', () => {
     const graph = app([
       { id: 1, path: '/app?ctx=1', deps: [2] },
-      { id: 2, path: '/app/Home.test.tsx', padding: 4000 },
+      { id: 2, path: '/app/index.test.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        subject: '/app/index.test.tsx',
+        chain: ['app/index.test.tsx'],
+        fix: 'Move it out of the app folder.',
+      },
+    ])
+  })
+
+  it('stops at the first test route when one route imports another', () => {
+    const graph = app([
+      { id: 1, path: '/app?ctx=1', deps: [3, 4] },
+      { id: 2, path: '/app/nested/index.test.tsx', padding: 4000 },
+      { id: 3, path: '/app/Home.test.tsx', deps: [2] },
+      { id: 4, path: '/app/nested?ctx=2', deps: [2] },
     ])
 
     expect(runRules(graph, [testCode])).toMatchObject([
       {
         subject: '/app/Home.test.tsx',
         chain: ['app/Home.test.tsx'],
-        fix: 'Keep test files out of the web build.',
+        fix: 'Move the test files out of the app folder.',
       },
     ])
   })
@@ -140,7 +210,12 @@ describe('test-code', () => {
 
   it.each([
     '/src/Button.tsx',
+    '/src/openapi.spec.json',
+    '/src/Button.test.css',
+    '/src/Button.stories.png',
+    '/src/Button.spec.web.tsx.map',
     '/src/Button.test.tsx/index.ts',
+    'src\\Button.spec.web.tsx\\index.ts',
     '/src/__tests__helpers/button.ts',
     '/src/__mocks__.ts',
     '/app/latest.tsx',
@@ -151,9 +226,19 @@ describe('test-code', () => {
     expect(runRules(withFile(path), [testCode])).toEqual([])
   })
 
-  it.each(['ios', 'android'])('skips the %s export', (platform) => {
+  it.each(['ios', 'android'])('finds a test in the %s export', (platform) => {
     const graph = withFile('/Button.test.tsx', 4000, platform)
-    expect(runRules(graph, [testCode])).toEqual([])
+    const { bytes, gzip } = removal(graph, [2])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        subject: '/Button.test.tsx',
+        message: 'a test file in the app',
+        chain: ['App.tsx'],
+        fix: 'Remove the import of Button.test.tsx from App.tsx.',
+        saving: { bytes, gzip },
+      },
+    ])
   })
 
   it('skips a saving just below 1 KB after gzip', () => {

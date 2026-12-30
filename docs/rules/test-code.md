@@ -2,31 +2,39 @@
 
 A test file that the app ships.
 
-A screen can pull a test, a mock or a Storybook story into the web build
-through a single import. The browser then downloads that file and the code
-it uses.
+A screen can import a test, a mock or a Storybook story. The router can
+also pick up a test in the `app` folder as a screen. In both cases the app
+ships the file and the code it uses.
 
 ```text
-test-code  93 KB  Button.stories.tsx: a test file in the web build
-                  App.tsx → src/gallery.ts
-                  Fix: Remove the import of src/Button.stories.tsx from src/gallery.ts. Saves about 93 KB.
-                  https://rootnative.org/deadwood/rules/test-code/
+test-code  0.1 KB  Button.stories.tsx: a test file in the app
+                   App.tsx → src/gallery.ts
+                   Fix: Remove the import of src/Button.stories.tsx from src/gallery.ts. Saves about 94 KB.
+                   https://rootnative.org/deadwood/rules/test-code/
 ```
 
-deadwood looks for files of the app whose names contain `.test.`, `.spec.`
-or `.stories.`. It also checks files in a folder named `__tests__` or
-`__mocks__`. A screen named `test.tsx` or `latest.tsx` can stay.
+The story itself takes up 116 bytes after gzip. Removing it also drops a
+library that only the story uses, saving 93.6 KB in all. The report rounds
+both numbers.
+
+On the web, iOS and Android, deadwood checks JavaScript and TypeScript
+files of the app whose names contain `.test.`, `.spec.` or `.stories.`.
+For example, `Button.spec.web.tsx` matches and `openapi.spec.json` does
+not. In a folder named `__tests__` or `__mocks__`, any file can match.
 
 ## How to fix it
 
-Open the last file in the import chain. In this example, remove the import
-of `Button.stories.tsx` from `src/gallery.ts`. If the gallery needs the
-button, import the component from `Button.tsx` directly.
+When an app file imports a test or story, the chain ends at the file to
+edit. In the example, remove the import of `Button.stories.tsx` from
+`src/gallery.ts`. If the gallery needs the button, import the component
+from `Button.tsx` directly.
 
-When the router picks up a test as a screen, move the test out of the
-routes folder. If several files match, check the list in `data.files` with
-`--json` and remove each test import from the release. Export the app again
-and run deadwood to check the result.
+When only the router loads a test, the chain ends at the test itself.
+Move it out of the `app` folder so the router stops treating it as a screen.
+
+If the app has both imports and test routes, do both steps. Check
+`data.files` with `--json` for all the matching files. Export the app
+again and run deadwood to check the result.
 
 ## How deadwood counts the saving
 
@@ -39,7 +47,7 @@ The finding appears when the combined saving is at least 1 KB after gzip.
 
 ## Limits
 
-- This rule checks web exports only. It skips files in npm packages.
+- The rule skips files in npm packages.
 - A path can tell you where to look. Check that the app can run without
   the file before removing an import.
 - The chain shows one app file that imports a match. When deadwood finds
