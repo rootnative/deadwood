@@ -230,6 +230,10 @@ const RULES = [
         id: 'large-json',
         title: 'A large JSON module that the app loads at start',
       },
+      {
+        id: 'test-code',
+        title: 'A test file that the app ships',
+      },
     ],
   },
 ]

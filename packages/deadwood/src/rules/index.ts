@@ -6,6 +6,7 @@ import { largeJson } from './large-json'
 import { localeData } from './locale-data'
 import { polyfill } from './polyfill'
 import type { Rule } from './rule'
+import { testCode } from './test-code'
 import { wholeLibrary } from './whole-library'
 
 /** All the rules of `deadwood check`. */
@@ -18,4 +19,5 @@ export const rules: readonly Rule[] = [
   largeAsset,
   localeData,
   polyfill,
+  testCode,
 ]
