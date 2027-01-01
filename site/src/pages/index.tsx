@@ -227,6 +227,10 @@ const RULES = [
         title: 'A polyfill of a feature that the platform has',
       },
       {
+        id: 'server-code',
+        title: 'The React server renderer in the browser',
+      },
+      {
         id: 'large-json',
         title: 'A large JSON module that the app loads at start',
       },
