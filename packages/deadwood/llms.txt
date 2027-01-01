@@ -57,6 +57,7 @@ Exit codes: 0 for success, also with findings. 1 when the export is over the bud
 - [`large-json`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/large-json.md): A large JSON module that the app loads at start.
 - [`locale-data`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/locale-data.md): The locales of a library that the app doesn’t use.
 - [`polyfill`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/polyfill.md): A polyfill of a feature that the platform has.
+- [`server-code`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/server-code.md): The React server renderer in the browser.
 - [`test-code`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/test-code.md): A test file that the app ships.
 - [`whole-library`](https://raw.githubusercontent.com/rootnative/deadwood/main/docs/rules/whole-library.md): A whole library where the app imports a few of its exports.
 

@@ -39,6 +39,7 @@ export {
   type RuleContext,
   type RuleFinding,
 } from './rules/rule'
+export { serverCode } from './rules/server-code'
 export { testCode } from './rules/test-code'
 export { wholeLibrary } from './rules/whole-library'
 export { formatText, type TextOptions } from './report/text'

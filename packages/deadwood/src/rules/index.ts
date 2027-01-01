@@ -6,6 +6,7 @@ import { largeJson } from './large-json'
 import { localeData } from './locale-data'
 import { polyfill } from './polyfill'
 import type { Rule } from './rule'
+import { serverCode } from './server-code'
 import { testCode } from './test-code'
 import { wholeLibrary } from './whole-library'
 
@@ -19,5 +20,6 @@ export const rules: readonly Rule[] = [
   largeAsset,
   localeData,
   polyfill,
+  serverCode,
   testCode,
 ]

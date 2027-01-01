@@ -280,8 +280,13 @@ describe('docs/rules', () => {
         padding: 4000,
       })),
       { id: 60, path: '/node_modules/promise/index.js', padding: 4000 },
-      { id: 70, path: '/Button.stories.tsx', padding: 4000 },
-      { id: 71, path: '/node_modules/kit/Card.test.tsx', padding: 4000 },
+      {
+        id: 70,
+        path: '/node_modules/react-dom/server.browser.js',
+        padding: 4000,
+      },
+      { id: 80, path: '/Button.stories.tsx', padding: 4000 },
+      { id: 81, path: '/node_modules/kit/Card.test.tsx', padding: 4000 },
     ]
     writeExport(dist, {
       platform,
@@ -292,7 +297,7 @@ describe('docs/rules', () => {
             {
               id: 1,
               path: '/index.tsx',
-              deps: [10, 11, 12, 13, 20, 30, 31, 40, 50, 60, 70, 71],
+              deps: [10, 11, 12, 13, 20, 30, 31, 40, 50, 60, 70, 80, 81],
               source: `import { C100 } from 'ui-kit'\n<Icon name="home" />\nsetLocale('de')`,
             },
             ...modules,
