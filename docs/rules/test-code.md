@@ -32,6 +32,10 @@ from `Button.tsx` directly.
 When only the router loads a test, the chain ends at the test itself.
 Move it out of the `app` folder so the router stops treating it as a screen.
 
+A file of the app can also load stories with `require.context`, as a Storybook
+setup does. The chain then ends at the file that makes the call. Remove the
+call, or load that file only in a development build.
+
 If the app has both imports and test routes, do both steps. Check
 `data.files` with `--json` for all the matching files. Export the app
 again and run deadwood to check the result.

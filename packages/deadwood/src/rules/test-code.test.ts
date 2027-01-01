@@ -88,6 +88,55 @@ describe('test-code', () => {
     ])
   })
 
+  it('ends at the app file that loads stories with require.context', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2] },
+      { id: 2, path: '/.storybook/storybook.requires.ts', deps: [3] },
+      { id: 3, path: '/components?ctx=abc', deps: [4, 5] },
+      { id: 4, path: '/components/Button.stories.tsx', padding: 4000 },
+      { id: 5, path: '/components/Input.stories.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        subject: '/components/Button.stories.tsx',
+        chain: ['App.tsx', '.storybook/storybook.requires.ts'],
+        fix: 'Remove the require.context that loads components/Button.stories.tsx from .storybook/storybook.requires.ts.',
+      },
+    ])
+  })
+
+  it('names the context call and the test route when both load matches', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2, 6] },
+      { id: 2, path: '/.storybook/storybook.requires.ts', deps: [3] },
+      { id: 3, path: '/components?ctx=abc', deps: [4, 5] },
+      { id: 4, path: '/components/Button.stories.tsx', padding: 4000 },
+      { id: 5, path: '/components/Input.stories.tsx', padding: 4000 },
+      {
+        id: 6,
+        path: '/node_modules/expo-router/entry.js',
+        deps: [7],
+      },
+      { id: 7, path: '/app?ctx=1', deps: [8] },
+      { id: 8, path: '/app/index.test.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        chain: ['App.tsx', '.storybook/storybook.requires.ts'],
+        fix: 'Remove the require.context that loads components/Button.stories.tsx from .storybook/storybook.requires.ts. Move app/index.test.tsx out of the app folder.',
+        data: {
+          files: [
+            '/app/index.test.tsx',
+            '/components/Button.stories.tsx',
+            '/components/Input.stories.tsx',
+          ],
+        },
+      },
+    ])
+  })
+
   it('follows the screen to a shared importer even when the test comes first', () => {
     const graph = app([
       { id: 1, path: '/app?ctx=1', deps: [2, 3] },

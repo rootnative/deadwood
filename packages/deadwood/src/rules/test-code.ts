@@ -52,10 +52,18 @@ export const testCode: Rule = {
 
     const steps: string[] = []
     if (example) {
+      const oneContext =
+        example.context &&
+        imports.every((i) => i.context && i.importer === example.importer)
       const rest =
-        imports.length > 1 ? ' and all other test imports in the app' : ''
+        imports.length > 1 && !oneContext
+          ? ' and all other test imports in the app'
+          : ''
+      const what = example.context
+        ? 'the require.context that loads'
+        : 'the import of'
       steps.push(
-        `Remove the import of ${file.path.replace(/^\//, '')} from ${chain.at(-1)}${rest}.`,
+        `Remove ${what} ${file.path.replace(/^\//, '')} from ${chain.at(-1)}${rest}.`,
       )
     }
     if (routes.length > 1) {
@@ -86,16 +94,30 @@ export const testCode: Rule = {
   },
 }
 
-/** Metro builds the list of routes (?ctx=). Only app imports can be edited. */
+/**
+ * Metro builds a list of files (?ctx=) for each `require.context`. The
+ * router makes routes, which only a move takes out. An app file can make a
+ * list of its own, and the caller is the file to edit.
+ */
 function findImports(context: RuleContext, files: Module[], app: ExportGraph) {
   const live = reachable(app)
-  const imports = []
+  const isContext = (module: Module) => module.path.includes('?ctx=')
+  const imports: { file: Module; importer: Module; context: boolean }[] = []
   const routes = new Set<Module>()
   for (const file of files) {
     for (const importer of context.dependents(file.id)) {
       if (!live.has(importer.id)) continue
-      if (importer.path.includes('?ctx=')) routes.add(file)
-      else if (importer.package === null) imports.push({ file, importer })
+      if (isContext(importer)) {
+        const callers = context
+          .dependents(importer.id)
+          .filter((m) => live.has(m.id) && m.package === null && !isContext(m))
+        if (callers.length === 0) routes.add(file)
+        for (const caller of callers) {
+          imports.push({ file, importer: caller, context: true })
+        }
+      } else if (importer.package === null) {
+        imports.push({ file, importer, context: false })
+      }
     }
   }
   return { imports, routes: [...routes] }
