@@ -7,6 +7,7 @@ import { localeData } from './locale-data'
 import { polyfill } from './polyfill'
 import type { Rule } from './rule'
 import { serverCode } from './server-code'
+import { testCode } from './test-code'
 import { wholeLibrary } from './whole-library'
 
 /** All the rules of `deadwood check`. */
@@ -20,4 +21,5 @@ export const rules: readonly Rule[] = [
   localeData,
   polyfill,
   serverCode,
+  testCode,
 ]

@@ -210,7 +210,7 @@ describe('docs/rules', () => {
   }
 
   /** One app with a finding of each rule. */
-  function writeAppWithEachFinding() {
+  function writeAppWithEachFinding(platform = 'web') {
     const kit = range(30, 100)
     const locales = ['ar', 'de', 'es', 'fr', 'ja', 'ko']
     const logo = { bytes: 4000, seed: 1 }
@@ -285,8 +285,11 @@ describe('docs/rules', () => {
         path: '/node_modules/react-dom/server.browser.js',
         padding: 4000,
       },
+      { id: 80, path: '/Button.stories.tsx', padding: 4000 },
+      { id: 81, path: '/node_modules/kit/Card.test.tsx', padding: 4000 },
     ]
     writeExport(dist, {
+      platform,
       bundles: [
         {
           name: 'entry',
@@ -294,7 +297,7 @@ describe('docs/rules', () => {
             {
               id: 1,
               path: '/index.tsx',
-              deps: [10, 11, 12, 13, 20, 30, 31, 40, 50, 60, 70],
+              deps: [10, 11, 12, 13, 20, 30, 31, 40, 50, 60, 70, 80, 81],
               source: `import { C100 } from 'ui-kit'\n<Icon name="home" />\nsetLocale('de')`,
             },
             ...modules,
@@ -330,6 +333,17 @@ describe('docs/rules', () => {
       }
     }
   })
+
+  it.each(['web', 'ios', 'android'])(
+    'lists only app files in test-code data for the %s export',
+    (platform) => {
+      writeAppWithEachFinding(platform)
+      const report = JSON.parse(run(['check', dist, '--json']).stdout) as Report
+      const finding = report.findings.find((f) => f.rule === 'test-code')
+
+      expect(finding?.data.files).toEqual(['Button.stories.tsx'])
+    },
+  )
 
   it('gives no path with a `/` in front in the JSON', () => {
     writeAppWithEachFinding()

@@ -54,7 +54,7 @@ new report.
 When there is no finding, the report says so:
 
 ```text
-No findings from 9 rules.
+No findings from 10 rules.
 ```
 
 ## Heaviest

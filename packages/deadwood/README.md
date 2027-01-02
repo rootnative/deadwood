@@ -87,6 +87,7 @@ each field.
 | [`locale-data`](https://rootnative.org/deadwood/rules/locale-data/) | The locales of a library that the app doesn’t use |
 | [`polyfill`](https://rootnative.org/deadwood/rules/polyfill/) | A polyfill of a feature that the platform has |
 | [`server-code`](https://rootnative.org/deadwood/rules/server-code/) | The React server renderer in the browser |
+| [`test-code`](https://rootnative.org/deadwood/rules/test-code/) | A test file that the app ships |
 
 ## Tell us what is wrong
 
