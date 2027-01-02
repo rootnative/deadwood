@@ -34,7 +34,15 @@ Move it out of the `app` folder so the router stops treating it as a screen.
 
 A file of the app can also load stories with `require.context`, as a Storybook
 setup does. The chain then ends at the file that makes the call. Remove the
-call, or load that file only in a development build.
+call, or load that file only in a development build. When the file makes more
+than one of these calls, the fix gives the number of calls.
+
+When the call also loads files that the app needs, keep it. Change its filter
+so that it leaves out the test files:
+
+```ts
+require.context('./components', true, /^(?!.*\.(test|spec|stories)\.).*\.tsx$/)
+```
 
 If the app has both imports and test routes, do both steps. Check
 `data.files` with `--json` for all the matching files. Export the app

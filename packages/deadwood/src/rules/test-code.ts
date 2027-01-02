@@ -51,21 +51,7 @@ export const testCode: Rule = {
     const chain = describeChain(app, path)
 
     const steps: string[] = []
-    if (example) {
-      const oneContext =
-        example.context &&
-        imports.every((i) => i.context && i.importer === example.importer)
-      const rest =
-        imports.length > 1 && !oneContext
-          ? ' and all other test imports in the app'
-          : ''
-      const what = example.context
-        ? 'the require.context that loads'
-        : 'the import of'
-      steps.push(
-        `Remove ${what} ${file.path.replace(/^\//, '')} from ${chain.at(-1)}${rest}.`,
-      )
-    }
+    if (example) steps.push(importStep(example, imports, app))
     if (routes.length > 1) {
       steps.push('Move the test files out of the app folder.')
     } else if (route) {
@@ -94,6 +80,50 @@ export const testCode: Rule = {
   },
 }
 
+interface TestImport {
+  file: Module
+  importer: Module
+  /** The `?ctx=` module between the two, for a `require.context`. */
+  list: Module | null
+}
+
+/** What to change in the app file that imports the test files. */
+function importStep(
+  example: TestImport,
+  imports: TestImport[],
+  app: ExportGraph,
+): string {
+  const { importer, list } = example
+  const file = example.file.path.replace(/^\//, '')
+  const from = importer.path.replace(/^\//, '')
+  const others = 'all other test imports in the app'
+  if (!list) {
+    const rest = imports.length > 1 ? ` and ${others}` : ''
+    return `Remove the import of ${file} from ${from}${rest}.`
+  }
+
+  const isHere = (i: TestImport) => i.list !== null && i.importer === importer
+  const lists = new Set(imports.filter(isHere).map((i) => i.list))
+  const hasOthers = !imports.every(isHere)
+  // `app` has no test files. A lazy call also loads a helper of a package.
+  const loadsAppCode = [...lists].some((l) =>
+    l?.deps.some((id) => app.modules.get(id)?.package === null),
+  )
+  if (loadsAppCode) {
+    const calls =
+      lists.size === 1
+        ? 'the filter of the require.context'
+        : `the filters of the ${lists.size} require.context calls`
+    const rest = hasOthers ? ` Remove ${others}.` : ''
+    return `Change ${calls} in ${from} to leave out the test files.${rest}`
+  }
+  const calls =
+    lists.size === 1
+      ? `the require.context that loads ${file}`
+      : `the ${lists.size} require.context calls that load test files`
+  return `Remove ${calls} from ${from}${hasOthers ? ` and ${others}` : ''}.`
+}
+
 /**
  * Metro builds a list of files (?ctx=) for each `require.context`. The
  * router makes routes, which only a move takes out. An app file can make a
@@ -102,7 +132,7 @@ export const testCode: Rule = {
 function findImports(context: RuleContext, files: Module[], app: ExportGraph) {
   const live = reachable(app)
   const isContext = (module: Module) => module.path.includes('?ctx=')
-  const imports: { file: Module; importer: Module; context: boolean }[] = []
+  const imports: TestImport[] = []
   const routes = new Set<Module>()
   for (const file of files) {
     for (const importer of context.dependents(file.id)) {
@@ -113,10 +143,10 @@ function findImports(context: RuleContext, files: Module[], app: ExportGraph) {
           .filter((m) => live.has(m.id) && m.package === null && !isContext(m))
         if (callers.length === 0) routes.add(file)
         for (const caller of callers) {
-          imports.push({ file, importer: caller, context: true })
+          imports.push({ file, importer: caller, list: importer })
         }
       } else if (importer.package === null) {
-        imports.push({ file, importer, context: false })
+        imports.push({ file, importer, list: null })
       }
     }
   }

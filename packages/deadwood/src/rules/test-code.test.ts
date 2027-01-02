@@ -106,6 +106,80 @@ describe('test-code', () => {
     ])
   })
 
+  it('counts the require.context calls when one file makes more than one', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2] },
+      { id: 2, path: '/.storybook/storybook.requires.ts', deps: [3, 4] },
+      { id: 3, path: '/components?ctx=abc', deps: [5] },
+      { id: 4, path: '/screens?ctx=def', deps: [6] },
+      { id: 5, path: '/components/Button.stories.tsx', padding: 4000 },
+      { id: 6, path: '/screens/Home.stories.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        chain: ['App.tsx', '.storybook/storybook.requires.ts'],
+        fix: 'Remove the 2 require.context calls that load test files from .storybook/storybook.requires.ts.',
+      },
+    ])
+  })
+
+  it('keeps a require.context that also loads files the app needs', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2] },
+      { id: 2, path: '/src/registry.ts', deps: [3] },
+      { id: 3, path: '/src/components?ctx=abc', deps: [4, 5] },
+      { id: 4, path: '/src/components/Button.tsx', padding: 4000 },
+      { id: 5, path: '/src/components/Button.stories.tsx', padding: 4000 },
+    ])
+    const { bytes, gzip } = removal(graph, [5])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        subject: '/src/components/Button.stories.tsx',
+        chain: ['App.tsx', 'src/registry.ts'],
+        fix: 'Change the filter of the require.context in src/registry.ts to leave out the test files.',
+        saving: { bytes, gzip },
+      },
+    ])
+  })
+
+  it('gives both steps for a filter and a test import in another file', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2, 8] },
+      { id: 2, path: '/src/registry.ts', deps: [3, 4] },
+      { id: 3, path: '/src/components?ctx=abc', deps: [5, 6] },
+      { id: 4, path: '/src/screens?ctx=def', deps: [7] },
+      { id: 5, path: '/src/components/Button.stories.tsx', padding: 4000 },
+      { id: 6, path: '/src/components/Button.tsx' },
+      { id: 7, path: '/src/screens/Home.stories.tsx', padding: 4000 },
+      { id: 8, path: '/src/demo.ts', deps: [9] },
+      { id: 9, path: '/src/__mocks__/users.ts', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        fix: 'Change the filters of the 2 require.context calls in src/registry.ts to leave out the test files. Remove all other test imports in the app.',
+      },
+    ])
+  })
+
+  it('removes a lazy require.context that loads only stories', () => {
+    const graph = app([
+      { id: 1, path: '/App.tsx', deps: [2] },
+      { id: 2, path: '/.storybook/storybook.requires.ts', deps: [3] },
+      { id: 3, path: '/components?ctx=abc', deps: [4, 5] },
+      { id: 4, path: '/node_modules/expo/async-require.js' },
+      { id: 5, path: '/components/Button.stories.tsx', padding: 4000 },
+    ])
+
+    expect(runRules(graph, [testCode])).toMatchObject([
+      {
+        fix: 'Remove the require.context that loads components/Button.stories.tsx from .storybook/storybook.requires.ts.',
+      },
+    ])
+  })
+
   it('names the context call and the test route when both load matches', () => {
     const graph = app([
       { id: 1, path: '/App.tsx', deps: [2, 6] },
